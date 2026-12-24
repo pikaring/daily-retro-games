@@ -46,9 +46,9 @@
   // ---- 状態 ----
   let s, mode = 'title', bits = [], blasts = [], pops = [], shake = 0, hold = 0, clock = 0, tilt = 0, high = 0, area = 0, cardT = 0, wipe = 0;
   try { high = +localStorage.getItem('amatsubame.high') || 0; } catch (e) {}
-  const keys = {}; const touch = { on: false, id: null }; let rollEdge = false, btnLock = false;
-  const reset = () => { s = Sim.create((Math.random() * 2 ** 32) >>> 0); bits = []; blasts = []; pops = []; shake = hold = 0; rollEdge = false; touch.on = false; area = 0; };
-  const show = id => { for (const p of ['title', 'over', 'clear', 'pause']) $(p).hidden = p !== id; $('hud').hidden = id === 'title'; $('hud').style.display = id === 'title' ? 'none' : ''; };
+  const keys = {}; const touch = { on: false, id: null, last: -1e9 }, mouse = { on: false, lock: false }; let rollEdge = false, btnLock = false;
+  const reset = () => { s = Sim.create((Math.random() * 2 ** 32) >>> 0); bits = []; blasts = []; pops = []; shake = hold = 0; rollEdge = false; touch.on = mouse.on = mouse.lock = false; area = 0; };
+  const show = id => { for (const p of ['title', 'over', 'clear', 'pause']) $(p).hidden = p !== id; document.body.classList.toggle('playing', !id); $('hud').style.display = id === 'title' ? 'none' : ''; };
   const card = (t, sec = 2.6) => { $('card').textContent = t; cardT = sec; };
   function start() {
     Sound.init(); reset(); mode = 'play'; show(''); document.activeElement?.blur(); Sound.hush(false); Sound.play('stage'); card(`エリア1　${AREAS[0].name}`);
@@ -84,11 +84,13 @@
       if (e.type === 'over') { mode = 'over'; blast(e.x, e.y, 0, 40, true, [C.white, C.blue, C.orange]); Sound.fx('kill', true); Sound.play(null); setTimeout(() => { if (mode === 'over') fill('over'); }, 1500); }
     }
   }
+  const locking = () => !!(keys.z || keys[' '] || keys.j || btnLock || mouse.lock);
   function controls() {
     let mx = (keys.arrowright || keys.d ? 1 : 0) - (keys.arrowleft || keys.a ? 1 : 0), my = (keys.arrowup || keys.w ? 1 : 0) - (keys.arrowdown || keys.s ? 1 : 0);
+    if (!mx && !my && mouse.on) { mx = (mouse.tx - s.p.x) / 1.6; my = (mouse.ty - s.p.y) / 1.6; }
     if (touch.on) { mx = (touch.tx - s.p.x) / 1.6; my = (touch.ty - s.p.y) / 1.6; }
     const r = rollEdge; rollEdge = false;
-    return { mx, my, lock: !!(keys.z || keys[' '] || keys.j || btnLock), roll: r };
+    return { mx, my, lock: locking(), roll: r };
   }
   // タイトルの裏で流れる見本の操縦
   function demo() { const p = s.p; s.hp = 100; p.safe = 1; const e = s.foes.filter(f => f.wave && !s.locks.includes(f))[0]; const n = s.foes.length, tx = e ? e.x / 1.5 : Math.sin(clock) * 6, ty = e ? 7 + (e.y - 7) / 1.4 : 7; if (s.area > 0) reset(); return { mx: (tx - p.x) / 3, my: (ty - p.y) / 3, lock: n > 0 && s.locks.length < Math.min(6, n) && clock % 4 < 3.7 }; }
@@ -129,7 +131,7 @@
         for (const q of [[-w, -d, w, -d], [w, -d, w, d], [-w, d, -w, -d]]) poly([[b.x + q[0], y1, b.z + q[1]], [b.x + q[2], y1, b.z + q[3]], t], A.b[2]);
       }
     }
-    if (s.area === 2) for (let i = 0; i < 9; i++) { const z = 200 - ((s.dist + i * 24) % 216); for (const q of [-1, 1]) { box(q * 27, 7, z, 5, 14, 12, A.b[1], A.b[0]); box(q * 24.3, 4 + (i % 3) * 3, z, 0.6, 1, 9, C.yellow); } }
+    if (s.area === 2) for (let i = 0; i < 15; i++) { const z = 344 - ((s.dist + i * 24) % 360); for (const q of [-1, 1]) { box(q * 27, 7, z, 5, 14, 12, A.b[1], A.b[0]); box(q * 24.3, 4 + (i % 3) * 3, z, 0.6, 1, 9, C.yellow); } }
     for (const q of s.rings) mesh(RING, q.x, q.y, q.z, 0, clock * 3, 0);
     for (const e of s.foes) {
       const hit = e.hit > 0.04;
@@ -159,7 +161,7 @@
 
     // 照準・表示
     if (mode === 'play') {
-      const held = keys.z || keys[' '] || keys.j || btnLock;
+      const held = locking();
       for (const [z, r] of [[20, 9], [Sim.HOVER, 6]]) { const a = Sim.aim(p, z), q = project(a.x, a.y, z); if (q) frame2(q[0], q[1], held ? r + 2 : r, held ? '#ff5a5a' : '#8cff9a'); }
     }
     const seen = new Map(); for (const e of s.locks) seen.set(e, (seen.get(e) || 0) + 1);
@@ -184,14 +186,14 @@
 
   // ---- 入力 ----
   function pause(on) {
-    if (on && mode === 'play') { mode = 'pause'; for (const k in keys) keys[k] = false; btnLock = false; touch.on = false; show('pause'); Sound.hush(true); }
+    if (on && mode === 'play') { mode = 'pause'; for (const k in keys) keys[k] = false; btnLock = mouse.lock = mouse.on = false; touch.on = false; show('pause'); Sound.hush(true); }
     else if (!on && mode === 'pause') { mode = 'play'; show(''); Sound.hush(false); document.activeElement?.blur(); }
   }
   const GAME = ['arrowleft', 'arrowright', 'arrowup', 'arrowdown', 'a', 'd', 'w', 's', 'z', 'j', 'x', 'k', ' '];
   addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const k = e.key.toLowerCase();
-    if (mode === 'play' && GAME.includes(k)) { e.preventDefault(); if ((k === 'x' || k === 'k') && !e.repeat) rollEdge = true; keys[k] = true; touch.on = false; return; }
+    if (mode === 'play' && GAME.includes(k)) { e.preventDefault(); if ((k === 'x' || k === 'k') && !e.repeat) rollEdge = true; keys[k] = true; if (k.startsWith('arrow') || 'adws'.includes(k)) mouse.on = false; return; }
     if (e.repeat) return;
     if (k === 'p' || k === 'escape') pause(mode === 'play');
     else if (k === 'm') $('mute').click();
@@ -200,8 +202,21 @@
     }
   });
   addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
-  addEventListener('blur', () => { for (const k in keys) keys[k] = false; btnLock = false; });
+  addEventListener('blur', () => { for (const k in keys) keys[k] = false; btnLock = mouse.lock = false; });
+  // マウス：動かすだけで移動、左ボタンでロックオン、右ボタンで回転。キーボードと同時に使える。
+  addEventListener('mousemove', e => {
+    if (mode !== 'play' || touch.on || !(e.movementX || e.movementY)) return;
+    const b = $('screen').getBoundingClientRect(), u = Math.max(-1, Math.min(1, ((e.clientX - b.left) / b.width - 0.5) / 0.36)), v = Math.max(0, Math.min(1, ((e.clientY - b.top) / b.height - 0.18) / 0.62));
+    mouse.on = true; mouse.tx = u * Sim.XM; mouse.ty = Sim.Y1 + (Sim.Y0 - Sim.Y1) * v;
+  });
+  addEventListener('mousedown', e => {
+    if (mode !== 'play' || e.target.closest('button') || performance.now() - touch.last < 800) return;
+    e.preventDefault(); if (e.button === 0) mouse.lock = true; else if (e.button === 2) rollEdge = true;
+  });
+  addEventListener('mouseup', e => { if (e.button === 0) mouse.lock = false; });
   addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse') return;
+    touch.last = performance.now();
     if (mode !== 'play' || e.target.closest('button') || touch.on && touch.id !== null) return;
     touch.on = true; touch.id = e.pointerId; touch.x = e.clientX; touch.y = e.clientY; touch.tx = s.p.x; touch.ty = s.p.y;
   });
@@ -211,7 +226,7 @@
     touch.tx = Math.max(-Sim.XM, Math.min(Sim.XM, touch.tx + (e.clientX - touch.x) * u)); touch.ty = Math.max(Sim.Y0, Math.min(Sim.Y1, touch.ty - (e.clientY - touch.y) * u));
     touch.x = e.clientX; touch.y = e.clientY;
   });
-  for (const t of ['pointerup', 'pointercancel']) addEventListener(t, e => { if (e.pointerId === touch.id) { touch.on = false; touch.id = null; } });
+  for (const t of ['pointerup', 'pointercancel']) addEventListener(t, e => { if (e.pointerId === touch.id) { touch.last = performance.now(); touch.on = false; touch.id = null; } });
   $('bLock').addEventListener('pointerdown', e => { e.preventDefault(); $('bLock').setPointerCapture(e.pointerId); if (mode === 'play') btnLock = true; });
   for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) $('bLock').addEventListener(t, () => { btnLock = false; });
   $('bRoll').addEventListener('pointerdown', e => { e.preventDefault(); if (mode === 'play') rollEdge = true; });

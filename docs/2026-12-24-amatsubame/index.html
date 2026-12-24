@@ -18,6 +18,7 @@ main{height:100%;display:grid;grid-template-rows:auto 1fr;justify-items:center;-
 #pad .sys{display:flex;gap:8px}
 button{font:inherit;color:var(--ink);cursor:pointer;min-height:44px;border:0;background:var(--key);color:#fff;padding:0 14px;touch-action:none}
 button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+body.playing #screen{cursor:none}
 .big{display:none}
 .panel{position:absolute;inset:0;display:grid;align-content:end;justify-items:center;gap:10px;padding:5%;color:#fff;text-align:center;text-shadow:2px 2px 0 #14121c}
 .panel[hidden]{display:none}
@@ -49,7 +50,7 @@ dl{margin:0;display:grid;grid-template-columns:auto auto;gap:0 20px}dt{text-alig
     <section class="panel" id="title">
       <h1>アマツバメ</h1>
       <div class="foot">
-        <p class="keys pc">移動：矢印キー　ロックオン：Zを押して敵に合わせ、離すと発射<br>回転：X（敵の弾をはね返す）　通常弾は自動で出ます</p>
+        <p class="keys pc">移動：マウスまたは矢印キー　通常弾は自動で出ます<br>ロックオン：左ボタンかZを押して敵に合わせ、離すと発射<br>回転：右ボタンかX（敵の弾をはね返す）</p>
         <p class="keys sp">移動：画面や余白をドラッグ　通常弾は自動で出ます<br>ロックオン：押したまま敵に合わせ、離すと発射<br>回転：敵の弾をはね返す</p>
         <button class="go" id="start" type="button">スタート</button>
         <p class="keys">最高スコア <span id="high">0</span></p>

@@ -4,7 +4,7 @@
   const zb = new Float32Array(W * H), pix = new Uint32Array(W * H);
   const L = new Float32Array(H), R = new Float32Array(H), ZL = new Float32Array(H), ZR = new Float32Array(H);
   const cam = { x: 0, y: 8, z: -13, c: 1, s: 0 };
-  let fog = [0, 0, 0], fogNear = 70, fogFar = 205;
+  let fog = [0, 0, 0], fogNear = 130, fogFar = 345;
   const rgb = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
   const q5 = v => { v = v < 0 ? 0 : v > 255 ? 255 : v; return (v & 248) | (v >> 5); };          // 15ビットカラー
   const pack = (r, g, b) => (255 << 24 | q5(b) << 16 | q5(g) << 8 | q5(r)) >>> 0;
