@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>アマツバメ</title>
+<meta name="claude:search" content="アマツバメ (Amatsubame): a 16-bit-console-style low-poly 3D rail shooter for the browser. The player flies a swallow-shaped fighter through a sea city, a canyon and a fortress to a boss, locking on to whole formations and rolling to deflect bullets. Flat-shaded polygons at 256 by 224, keyboard, mouse or touch.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap">
+<style>
+:root{color-scheme:light;--shell:#cbc8d4;--ink:#25222e;--deep:#514689;--light:#a9a2d6;--key:#8a8798}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--shell);color:var(--ink);font:16px/1.5 DotGothic16,"MS Gothic","Osaka-Mono",monospace;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+main{height:100%;display:grid;grid-template-rows:auto 1fr;justify-items:center;--w:min(100vw,(100dvh - 60px)*8/7,1024px)}
+#screen{position:relative;width:var(--w);aspect-ratio:8/7;background:#000;overflow:hidden;box-shadow:0 0 0 8px var(--ink)}
+#c{width:100%;height:100%;display:block;image-rendering:pixelated}
+#pad{width:var(--w);padding:14px 14px 8px;display:flex;justify-content:space-between;align-items:start;gap:10px}
+#pad .sys{display:flex;gap:8px}
+button{font:inherit;color:var(--ink);cursor:pointer;min-height:44px;border:0;background:var(--key);color:#fff;padding:0 14px;touch-action:none}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.big{display:none}
+.panel{position:absolute;inset:0;display:grid;align-content:end;justify-items:center;gap:10px;padding:5%;color:#fff;text-align:center;text-shadow:2px 2px 0 #14121c}
+.panel[hidden]{display:none}
+h1,h2{margin:0;font-weight:400;line-height:1.05}h1{font-size:clamp(38px,calc(var(--w)*.12),92px)}h2{font-size:clamp(26px,calc(var(--w)*.065),48px)}p{margin:0}
+#title{align-content:space-between}
+#title .foot{display:grid;gap:10px;justify-items:center;background:rgba(20,18,28,.72);padding:12px 16px;width:100%}
+.go{background:var(--deep);font-size:20px;min-width:180px;min-height:50px}
+dl{margin:0;display:grid;grid-template-columns:auto auto;gap:0 20px}dt{text-align:left}dd{margin:0;text-align:right}
+.solid{background:rgba(20,18,28,.72)}
+#over,#pause,#clear{align-content:center}
+#card{position:absolute;inset:26% 0 auto;text-align:center;color:#fff;text-shadow:2px 2px 0 #14121c;font-size:clamp(20px,calc(var(--w)*.05),38px);line-height:1.3;pointer-events:none}
+#hud{position:absolute;inset:2.5% 3% auto;display:flex;justify-content:space-between;color:#fff;text-shadow:2px 2px 0 #14121c;font-size:clamp(14px,calc(var(--w)*.032),24px);line-height:1.1;pointer-events:none}
+.keys{font-size:clamp(14px,calc(var(--w)*.024),18px)}
+@media(max-aspect-ratio:9/10){
+  .big{display:grid;place-items:center;width:104px;height:104px;border-radius:50%;background:var(--deep);font-size:16px;line-height:1.25}
+  .big.b{background:var(--light);color:var(--ink);margin-top:44px}
+  #pad{flex-wrap:wrap;justify-content:center;gap:10px 28px}#pad .sys{order:3;width:100%;justify-content:center}
+  .keys.pc{display:none}
+}
+@media(min-aspect-ratio:9/10){.keys.sp{display:none}}
+</style>
+</head>
+<body>
+<main>
+  <div id="screen">
+    <canvas id="c" width="256" height="224" role="img" aria-label="自機を後ろから見た3Dのゲーム画面"></canvas>
+    <div id="hud"><span id="score">0</span><span id="info"></span></div>
+    <div id="card" aria-live="polite"></div>
+    <section class="panel" id="title">
+      <h1>アマツバメ</h1>
+      <div class="foot">
+        <p class="keys pc">移動：矢印キー　ロックオン：Zを押して敵に合わせ、離すと発射<br>回転：X（敵の弾をはね返す）　通常弾は自動で出ます</p>
+        <p class="keys sp">移動：画面や余白をドラッグ　通常弾は自動で出ます<br>ロックオン：押したまま敵に合わせ、離すと発射<br>回転：敵の弾をはね返す</p>
+        <button class="go" id="start" type="button">スタート</button>
+        <p class="keys">最高スコア <span id="high">0</span></p>
+      </div>
+    </section>
+    <section class="panel solid" id="over" hidden><h2>ゲームオーバー</h2><dl></dl><button class="go" id="again" type="button">もう一度</button></section>
+    <section class="panel solid" id="clear" hidden><h2>要塞を破壊しました</h2><dl></dl><button class="go" id="next" type="button">次の周へ</button></section>
+    <section class="panel solid" id="pause" hidden><h2>一時停止中</h2><button class="go" id="resume" type="button">再開</button></section>
+  </div>
+  <div id="pad">
+    <button class="big b" id="bRoll" type="button">回転</button>
+    <button class="big" id="bLock" type="button">ロック<br>オン</button>
+    <div class="sys"><button id="mute" type="button">音 オン</button><button id="stop" type="button">一時停止</button></div>
+  </div>
+</main>
+<script src="sim.js"></script>
+<script src="render.js"></script>
+<script src="sound.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
