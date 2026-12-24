@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>おとりレーン</title>
+<meta name="claude:search" content="おとりレーン (Decoy Lane): a retro pixel-art arcade game for the browser. The player drives an unarmed car on a five-lane desert highway and baits a pursuing drone into firing its laser up a lane full of traffic. Left and right arrow keys or taps, high score kept in the browser.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap">
+<style>
+:root{color-scheme:light;--sand:#e9b65c;--ink:#2b2333;--road:#4d4860;--cream:#fff3d1;--red:#d8322f;--teal:#177e76}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--sand);color:var(--ink);font:16px/1.5 DotGothic16,"MS Gothic","Osaka-Mono",monospace;display:grid;place-items:center;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+main{--w:min(100vw - 16px,(100dvh - 92px)*.75,620px);width:var(--w);display:grid;gap:6px;padding-block:6px}
+header{display:grid;grid-template-columns:1fr auto;align-items:end;gap:0 12px}
+#score{font-size:32px;line-height:1}
+.right{text-align:right;font-size:14px;line-height:1.3}
+#fuel{grid-column:1/-1;display:flex;align-items:center;gap:8px;font-size:14px}
+#gauge{flex:1;height:14px;background:var(--ink);padding:3px}
+#bar{height:100%;width:100%;background:var(--cream);transform-origin:left}
+#fuel.low #bar{background:#ff5b4d}
+#stage{position:relative;aspect-ratio:3/4;border:4px solid var(--ink);background:var(--road);overflow:hidden}
+#c{width:100%;height:100%;display:block;image-rendering:pixelated}
+.panel{position:absolute;inset:auto 0 0;background:var(--cream);border-top:4px solid var(--ink);padding:14px 16px 16px;display:grid;gap:10px}
+.panel[hidden]{display:none}
+h1,h2{margin:0;font-weight:400;line-height:1.05}
+h1{font-size:clamp(32px,9vw,44px)}h2{font-size:26px}
+p{margin:0}
+.kinds{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;font-size:14px;line-height:1.35}
+.kinds div{display:grid;grid-template-columns:24px 1fr;gap:8px;align-items:center}
+.kinds canvas{width:24px;height:48px;image-rendering:pixelated}
+button{font:inherit;color:inherit;cursor:pointer;min-height:44px;border:3px solid var(--ink);background:none;padding:0 14px}
+button.go{background:var(--red);color:#fff;font-size:20px;min-height:52px}
+button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:2px 14px}dd{margin:0;text-align:right}
+#pause{inset:auto 0 0}
+@media(max-height:640px){.kinds canvas{height:36px;width:18px}.panel{gap:6px;padding:10px 14px}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div id="score">0</div>
+    <div class="right"><div>最高 <span id="high">0</span></div><div>残り <span id="lives">3</span></div></div>
+    <div id="fuel"><span>燃料</span><div id="gauge"><div id="bar"></div></div><button id="mute" type="button" aria-pressed="false">音 オン</button></div>
+  </header>
+  <div id="stage">
+    <canvas id="c" width="180" height="240" role="img" aria-label="5車線の道路を走るゲーム画面"></canvas>
+    <section class="panel" id="title">
+      <h1>おとりレーン</h1>
+      <p>ドローンは、あなたのいるレーンを撃ちます。前の車列を撃たせて、直前によけてください。まとめて当てるほど、スコアと燃料が増えます。</p>
+      <div class="kinds">
+        <div><canvas width="16" height="32" data-kind="mirror"></canvas><span>ミラー車：レーザーが左右に広がる</span></div>
+        <div><canvas width="16" height="32" data-kind="ambulance"></canvas><span>救急車：当てると燃料が減る</span></div>
+      </div>
+      <p>移動：← → キー、または画面の左右をタップ</p>
+      <button class="go" id="start" type="button">スタート</button>
+    </section>
+    <section class="panel" id="over" hidden>
+      <h2 id="why"></h2>
+      <dl><dt>スコア</dt><dd id="r1"></dd><dt>1発で当てた最多</dt><dd id="r2"></dd><dt>走行時間</dt><dd id="r3"></dd></dl>
+      <button class="go" id="again" type="button">もう一度</button>
+    </section>
+    <section class="panel" id="pause" hidden>
+      <h2>一時停止中</h2>
+      <button class="go" id="resume" type="button">再開</button>
+    </section>
+  </div>
+</main>
+<script src="sim.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
