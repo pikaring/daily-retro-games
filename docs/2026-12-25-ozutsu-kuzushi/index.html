@@ -42,6 +42,16 @@ dl{margin:0;display:grid;grid-template-columns:auto auto;gap:0 20px}dt{text-alig
   .keys.pc{display:none}
 }
 @media(min-aspect-ratio:9/10){.keys.sp{display:none}}
+#tip{position:absolute;inset:auto auto 2.5% 50%;transform:translateX(-50%);padding:.1em .7em;background:rgba(28,20,32,.72);white-space:nowrap;text-align:center;text-shadow:2px 2px 0 #0c0b18;font-size:clamp(12px,calc(var(--w)*.028),20px);pointer-events:none}
+#tip:empty{display:none}
+.note{font-size:.8em;opacity:.85;margin:0}
+#talk{cursor:pointer;padding:3%}
+.say{display:grid;grid-template-columns:auto 1fr auto;gap:3%;align-items:center;width:100%;box-sizing:border-box;padding:3%;background:rgba(28,20,32,.9);border:2px solid #ffe08a;text-align:left;text-shadow:none;font-size:clamp(14px,calc(var(--w)*.032),26px)}
+#talk.p .say{border-color:#8ac0ff}
+#face{width:calc(var(--w)*.19);height:auto;image-rendering:pixelated;border:2px solid #0c0b18}
+#who{display:block;font-size:.8em;color:#ffe08a;font-weight:400}#talk.p #who{color:#8ac0ff}
+#line{margin:.3em 0 0;line-height:1.5;min-height:3em}
+.say .go{padding:.4em .8em;font-size:.85em;min-width:0;min-height:0}
 </style>
 </head>
 <body>
@@ -50,8 +60,9 @@ dl{margin:0;display:grid;grid-template-columns:auto auto;gap:0 20px}dt{text-alig
     <canvas id="c" width="256" height="224" role="img" aria-label="大筒の後ろから、ブロックを積んだ台を見たゲーム画面"></canvas>
     <div id="hud"><span id="info"></span><span id="ammo"></span></div>
     <div id="card" aria-live="polite"></div>
+    <div id="tip" aria-hidden="true"></div>
     <section class="panel" id="title">
-      <h1>大筒くずし<small>大筒を撃って、積まれたブロックを崩す</small></h1>
+      <h1>大筒くずし<small>松城攻め　砦から本丸まで八つの守りを崩す</small></h1>
       <div class="foot">
         <p class="keys pc">狙う：マウス か 矢印キー　　撃つ：クリック か スペース</p>
         <p class="keys sp">撃ちたい場所をタップします</p>
@@ -62,7 +73,8 @@ dl{margin:0;display:grid;grid-template-columns:auto auto;gap:0 20px}dt{text-alig
     </section>
     <section class="panel solid" id="result" hidden><h2>すべて落としました</h2><dl></dl><button class="go" id="next" type="button">次の面へ</button></section>
     <section class="panel solid" id="fail" hidden><h2>弾がなくなりました</h2><p id="left"></p><div class="row"><button class="go" id="retry" type="button">この面をもう一度</button><button class="alt" id="quit" type="button">タイトルへ</button></div></section>
-    <section class="panel" id="end" hidden><div class="foot"><h2>全4面を崩しきりました</h2><dl></dl><button class="go" id="home" type="button">タイトルへ</button></div></section>
+    <section class="panel" id="end" hidden><div class="foot"><h2>松城を落としました</h2><p class="note" id="lastline"></p><dl></dl><button class="go" id="home" type="button">タイトルへ</button></div></section>
+    <section class="panel" id="talk" hidden><div class="say"><img id="face" alt="" width="32" height="32"><div><b id="who"></b><p id="line"></p></div><button class="go" type="button">次へ</button></div></section>
     <section class="panel solid" id="pause" hidden><h2>一時停止中</h2><button class="go" id="resume" type="button">再開</button></section>
   </div>
   <div id="pad">
