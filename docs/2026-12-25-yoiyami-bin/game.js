@@ -87,7 +87,7 @@
   const ITEMS = { dash: ['ブースター', 'ダッシュが使えます。低いすき間をくぐり、敵と弾をすり抜けます'], kick: ['クライムグローブ', '空中で壁に触れてジャンプすると、壁を蹴って登れます'], air: ['エアジャンプ', '空中でもう一度ジャンプできます'], tank: ['体力タンク', '体力の上限が1つ増えました'] };
   function burst(x, y, n, c, sp = 2) { for (let i = 0; i < n; i++) { const a = rnd(clock * 60 + i * 7.3) * 6.28, v = (0.3 + rnd(i * 3.1 + clock)) * sp; parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 0.5, l: 14 + (i % 10), c }); } }
   function events() {
-    const p = s.p, px = p.x + 5, py = p.y + 10;
+    const p = s.p, px = p.x + 5, py = p.y + 13;
     for (const e of s.ev) {
       const [k, a, b] = e.split(':');
       if (k === 'item') { Sound.fx('item'); card(...ITEMS[a], 'item'); burst(px, py, 20, '#ffe04a'); }
@@ -102,7 +102,7 @@
       else if (k === 'die') burst(px, py, 30, '#e8f4ff', 3);
       else if (k === 'done') { Sound.fx('done'); finish(); }
       else if (k === 'baim') Sound.fx('alarm');
-      else if (Sound && ['shot', 'hit', 'jump', 'air', 'kick', 'dash', 'fire', 'thud'].includes(k)) { Sound.fx(k); if (k === 'thud') shake = 14; if (k === 'kick' || k === 'air') burst(px, p.y + 20, 5, '#c8d8ff', 1); }
+      else if (Sound && ['shot', 'hit', 'jump', 'air', 'kick', 'dash', 'fire', 'thud'].includes(k)) { Sound.fx(k); if (k === 'thud') shake = 14; if (k === 'kick' || k === 'air') burst(px, p.y + Sim.PH, 5, '#c8d8ff', 1); }
     }
     if (s.jam && (jamT -= 1) <= 0) { Sound.fx('jam'); jamT = 12; }
     if (p.dashT > 0 && s.t % 2 === 0) ghosts.push({ x: p.x, y: p.y, f: p.face, l: 10 });
@@ -125,27 +125,14 @@
     for (const q of parts) { q.x += q.vx; q.y += q.vy; q.vy += 0.08; q.l--; } parts = parts.filter(q => q.l > 0);
     for (const q of ghosts) q.l--; ghosts = ghosts.filter(q => q.l > 0);
     if (shake > 0) shake--;
-    const a = A[s.area], p = s.p, tx = p.x + 5 - W / 2 + p.face * 18, ty = p.y + 10 - H * 0.56;
+    const a = A[s.area], p = s.p, tx = p.x + 5 - W / 2 + p.face * 18, ty = p.y + 13 - H * 0.56;
     cam.x += (tx - cam.x) * 0.14; cam.y += (ty - cam.y) * 0.14; clampCam(a);
   }
   function clampCam(a) { cam.x = Math.max(s.arena ? 83 * T : 0, Math.min(a.w * T - W, cam.x)); cam.y = Math.max(0, Math.min(a.h * T - H, cam.y)); }
-  function snap() { const p = s.p; cam.x = p.x + 5 - W / 2; cam.y = p.y + 10 - H * 0.56; clampCam(A[s.area]); }
+  function snap() { const p = s.p; cam.x = p.x + 5 - W / 2; cam.y = p.y + 13 - H * 0.56; clampCam(A[s.area]); }
 
   // ---- 描画 ----
   const R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
-  function human(x, y, face, o) {              // o：服、差し色、目、脚の形、荷物
-    const f = face, bx = x + 1;
-    if (o.dash) { R(x - 2, y + 11, 14, 6, o.coat); R(x + (f > 0 ? 9 : -3), y + 9, 5, 5, o.head); R(x + (f > 0 ? 11 : -2), y + 11, 2, 1, o.eye); R(x - 2, y + 17, 14, 2, o.leg); if (o.bag) R(x + (f > 0 ? 0 : 7), y + 9, 4, 3, o.bag); return; }
-    const step = o.air ? 2 : o.run ? Math.floor(x / 5) & 1 : -1;
-    if (step === 2) { R(bx + 1, y + 14, 3, 4, o.leg); R(bx + 5, y + 13, 3, 4, o.leg); }
-    else if (step === 1) { R(bx, y + 14, 3, 6, o.leg); R(bx + 5, y + 14, 3, 4, o.leg); }
-    else if (step === 0) { R(bx + 1, y + 14, 3, 4, o.leg); R(bx + 5, y + 14, 3, 6, o.leg); }
-    else { R(bx + 1, y + 14, 3, 6, o.leg); R(bx + 5, y + 14, 3, 6, o.leg); }
-    R(bx, y + 6, 8, 9, o.coat); R(bx + (f > 0 ? 5 : 0), y + 8, 3, 2, o.trim);
-    if (o.bag) { R(bx + (f > 0 ? -2 : 7), y + 8, 3, 5, o.bag); if (Math.floor(clock * 6) & 1) R(bx + (f > 0 ? -1 : 8), y + 9, 1, 1, '#ffffff'); }
-    R(bx + 1, y, 6, 6, o.head); R(bx + 1, y, 6, 2, o.hair); R(bx + (f > 0 ? 4 : 1), y + 3, 3, 1, o.eye);
-    if (o.scarf) { const n = o.run || o.air ? 6 : 3; for (let k = 0; k < n; k++) R(bx + (f > 0 ? -1 - k : 8 + k), y + 6 + (k > 2 ? ((k + Math.floor(clock * 10)) & 1) : 0), 1, 2, o.scarf); }
-  }
   function ring(cx, cy, r, c, n = 40) { g.fillStyle = c; for (let k = 0; k < n; k++) { const a = k / n * 6.283 + clock * 0.8; g.fillRect(Math.round(cx + Math.cos(a) * r), Math.round(cy + Math.sin(a) * r), 1, 1); } }
   function draw() {
     const i = s.area, a = A[i], L = LOOK[i], art = ART[i], p = s.p;
@@ -167,29 +154,27 @@
       else if (e.id !== undefined) { if (s.got >> e.id & 1) continue; const b = Math.round(Math.sin(clock * 3 + e.c) * 2), tank = e.k === 'T', col = tank ? '#ff6a8a' : '#ffe04a'; g.globalAlpha = 0.25; R(x + 1, y - 1 + b, 14, 14, col); g.globalAlpha = 1; R(x + 3, y + 1 + b, 10, 10, '#14121c'); R(x + 4, y + 2 + b, 8, 8, col);
         g.fillStyle = '#14121c'; const q = (dx, dy, w, h) => g.fillRect(x + 4 + dx, y + 2 + b + dy, w, h);
         if (tank) { q(3, 1, 2, 6); q(1, 3, 6, 2); } else if (e.k === 'D') { q(1, 2, 2, 1); q(2, 3, 2, 2); q(1, 5, 2, 1); q(4, 2, 2, 1); q(5, 3, 2, 2); q(4, 5, 2, 1); } else if (e.k === 'K') { q(1, 1, 2, 6); q(5, 4, 2, 1); q(4, 5, 2, 1); q(3, 3, 2, 1); q(4, 2, 2, 1); } else { q(3, 1, 2, 2); q(2, 3, 4, 1); q(1, 5, 2, 2); q(5, 5, 2, 2); } }
-      else if (e.k === 'G') { R(x - 9, y - 22, 2, 38, '#506080'); R(x - 12, y - 24, 8, 3, '#ffe08a'); g.globalAlpha = 0.18; R(x - 20, y - 22, 24, 38, '#ffe08a'); g.globalAlpha = 1; human(x + 3, y - 4, 1, { coat: '#b8a078', trim: '#8a7250', head: '#f2c9a0', hair: '#3a3040', eye: '#14121c', leg: '#3a3040' }); R(x, y - 10, 16, 2, '#c2306e'); R(x + 2, y - 12, 12, 2, '#c2306e'); R(x + 8, y - 8, 1, 8, '#8a93b8'); }
+      else if (e.k === 'G') { R(x - 12, y - 30, 2, 46, '#506080'); R(x - 16, y - 33, 10, 3, '#ffe08a'); R(x - 15, y - 30, 8, 1, '#fff6d8'); g.globalAlpha = 0.16; for (let k = 0; k < 6; k++) R(x - 14 - k * 3, y - 29 + k * 8, 10 + k * 6, 8, '#ffe08a'); g.globalAlpha = 1; Sprites.client(g, x + 8, y + T, clock); }
     }
     // 敵
     for (const e of s.en) {
       if (e.hp <= 0) continue; const x = Math.round(e.x) - cx, y = Math.round(e.y) - cy; if (x < -70 || x > W + 60 || y < -70 || y > H + 60) continue; const wh = e.fl > 0;
-      if (e.k === 'd') { R(x, y + 3, 12, 6, wh ? '#fff' : '#8a93b8'); R(x + 2, y + 2, 8, 1, '#c8d0e8'); R(x + (Math.floor(clock * 30) & 1 ? 0 : 2), y, Math.floor(clock * 30) & 1 ? 12 : 8, 1, '#e8f4ff'); R(x + (e.dir > 0 ? 8 : 2), y + 5, 2, 2, '#ff3a4a'); g.globalAlpha = 0.3; R(x + 3, y + 10, 6, 4, '#ff3a4a'); g.globalAlpha = 1; }
-      else if (e.k === 't') { R(x, y + 7, 12, 5, wh ? '#fff' : '#5a6488'); R(x + 2, y + 2, 8, 6, wh ? '#fff' : '#8a93b8'); const an = Math.atan2(p.y + 10 - e.y - 4, p.x + 5 - e.x - 6); for (let k = 2; k < 8; k++) R(x + 5 + Math.cos(an) * k, y + 4 + Math.sin(an) * k, 2, 2, '#c8d0e8'); R(x + 5, y + 4, 2, 2, e.t % 110 > 90 ? '#fff' : '#ff3a4a'); }
-      else if (e.k === 'j') { const ccx = x + 6, ccy = y + 6, inside = Math.hypot(p.x + 5 - e.x - 6, p.y + 10 - e.y - 6) < Sim.JAM; ring(ccx, ccy, Sim.JAM, inside ? '#ffffff' : '#ff6ab0', 44); ring(ccx, ccy, Sim.JAM * (0.3 + (clock * 0.9 % 0.7)), '#ff6ab0', 20); R(x + 2, y + 2, 8, 8, wh ? '#fff' : '#a02478'); R(x + 4, y, 4, 12, wh ? '#fff' : '#c2306e'); R(x, y + 4, 12, 4, wh ? '#fff' : '#c2306e'); R(x + 5, y + 5, 2, 2, Math.floor(clock * 8) & 1 ? '#fff' : '#ffb0e0'); R(x + 5, y - 4, 1, 4, '#ffb0e0'); }
-      else if (e.k === 'r') human(x, y - 2, e.dir, { coat: wh ? '#fff' : '#3a3050', trim: '#5a4a78', head: wh ? '#fff' : '#2a2238', hair: '#14121c', eye: '#ff3a4a', leg: '#1c1830', run: true });
+      if (e.k === 'd') Sprites.drone(g, x, y, e.dir, clock, wh);
+      else if (e.k === 't') Sprites.turret(g, x, y, Math.atan2(p.y + 13 - e.y - 5, p.x + 5 - e.x - 7), e.t % 110 > 90, wh);
+      else if (e.k === 'j') { const ccx = x + 7, ccy = y + 7, inside = Math.hypot(p.x + 5 - e.x - 7, p.y + 13 - e.y - 7) < Sim.JAM; ring(ccx, ccy, Sim.JAM, inside ? '#ffffff' : '#ff6ab0', 44); ring(ccx, ccy, Sim.JAM * (0.3 + (clock * 0.9 % 0.7)), '#ff6ab0', 20); Sprites.jammer(g, x, y, clock, wh); }
+      else if (e.k === 'r') Sprites.chaser(g, x + 5, y + e.h, e.dir, e.x, wh, clock);
     }
     const b = s.boss;
     if (b) {
-      const x = Math.round(b.x) - cx, y = Math.round(b.y) - cy, wh = b.fl > 0, warn = b.st === 'aim' && Math.floor(clock * 14) & 1, f = b.dir, body = wh ? '#fff' : warn ? '#ff8a5a' : '#6a7298';
-      if (b.r > 0) { ring(x + 14, y + 13, b.r, '#ff6ab0', 70); ring(x + 14, y + 13, b.r * 0.6, '#ffb0e0', 40); }
-      const leg = b.st === 'charge' ? Math.floor(clock * 20) & 1 : 0;
-      R(x + 2, y + 18 - leg, 7, 8 + leg, '#3a4060'); R(x + 19, y + 17 + leg, 7, 9 - leg, '#3a4060'); R(x, y + 5, 28, 14, body); R(x + 2, y + 7, 24, 3, '#8a93b8'); R(x + (f > 0 ? 16 : 2), y, 10, 8, body); R(x + (f > 0 ? 21 : 3), y + 2, 4, 3, '#ff3a4a');
-      R(x + 11, y + 11, 6, 5, Math.floor(clock * 6) & 1 ? '#ffe04a' : '#ff8a3a'); R(x + (f > 0 ? 26 : -4), y + 9, 6, 3, '#8a93b8'); R(x + (f > 0 ? -2 : 26), y + 2, 4, 2, '#c8d0e8'); R(x + (f > 0 ? -2 : 29), y - 5, 1, 8, '#c8d0e8');
+      const x = Math.round(b.x) - cx, y = Math.round(b.y) - cy;
+      if (b.r > 0) { ring(x + 18, y + 17, b.r, '#ff6ab0', 70); ring(x + 18, y + 17, b.r * 0.6, '#ffb0e0', 40); }
+      Sprites.boss(g, x, y, b, clock);
       R(88, 12, 80, 4, '#14121c'); R(89, 13, Math.round(78 * b.hp / 60), 2, '#ff3a6a');
     }
-    for (const q of ghosts) { g.globalAlpha = q.l / 20; R(q.x - cx - 2, q.y - cy + 11, 14, 7, '#3ef0e0'); g.globalAlpha = 1; }
+    for (const q of ghosts) { g.globalAlpha = q.l / 22; R(q.x - cx - 8, q.y - cy + 15, 24, 3, '#3ef0e0'); R(q.x - cx - 5, q.y - cy + 19, 18, 3, '#e8305a'); g.globalAlpha = 1; }
     if (p.dead <= 0 && !(p.inv > 0 && s.t & 2) && mode !== 'over')
-      human(Math.round(p.x) - cx, Math.round(p.y) - cy, p.face, { coat: '#e8f4ff', trim: '#3ef0e0', head: '#f2c9a0', hair: '#28407a', eye: '#14121c', leg: '#28407a', bag: '#ffb020', scarf: '#ff4f7a', run: p.ground && Math.abs(p.vx) > 0.5, air: !p.ground, dash: p.dashT > 0 });
-    if (p.slide) R(p.x - cx + (p.slide > 0 ? 10 : -1), p.y - cy + 4 + (s.t & 7), 1, 3, '#c8d8ff');
+      Sprites.hero(g, Math.round(p.x) - cx + 5, Math.round(p.y) - cy + Sim.PH, p.slide ? p.slide : p.face, { x: p.x, vy: p.vy, run: p.ground && Math.abs(p.vx) > 0.5, air: !p.ground, dash: p.dashT > 0, slide: !!p.slide, hurt: p.lock > 0, shoot: p.cd > 2, up: p.up }, clock);
+    if (p.slide) R(p.x - cx + (p.slide > 0 ? 10 : -1), p.y - cy + 8 + (s.t & 7), 1, 3, '#c8d8ff');
     for (const q of s.shots) { R(q.x - cx, q.y - cy, q.vx ? 5 : 3, q.vx ? 3 : 5, '#3ef0e0'); R(q.x - cx + 1, q.y - cy + 1, q.vx ? 3 : 1, q.vx ? 1 : 3, '#ffffff'); }
     for (const q of s.bul) { R(q.x - cx - 1, q.y - cy - 1, 6, 6, '#ff5a2a'); R(q.x - cx, q.y - cy, 4, 4, '#ffd24a'); R(q.x - cx + 1, q.y - cy + 1, 2, 2, '#ffffff'); }
     for (const q of parts) R(q.x - cx, q.y - cy, q.l > 8 ? 2 : 1, q.l > 8 ? 2 : 1, q.c);

@@ -8,7 +8,7 @@ const ACTS = [[0, 0, 0], [1, 0, 0], [-1, 0, 0], [0, 1, 0], [1, 1, 0], [-1, 1, 0]
 
 // 敵が正面か真上にいれば撃つ。移動は探索が決める。
 function aim(s) {
-  const p = s.p, px = p.x + 5, py = p.y + 10; let shoot = false, u = false;
+  const p = s.p, px = p.x + 5, py = p.y + 13; let shoot = false, u = false;
   const see = (x, y, w, h) => { const cx = x + w / 2, cy = y + h / 2; if (Math.abs(cy - py) < h / 2 + 6 && (cx - px) * p.face > 0 && Math.abs(cx - px) < 125) shoot = true; else if (Math.abs(cx - px) < w / 2 + 4 && cy < py && py - cy < 115) shoot = u = true; };
   for (const e of s.en) if (e.hp > 0) see(e.x, e.y, e.w, e.h);
   if (s.boss) see(s.boss.x, s.boss.y, s.boss.w, s.boss.h);
@@ -35,7 +35,7 @@ class Heap { constructor() { this.a = []; } push(n) { const a = this.a; let i = 
 // s0 から goal を満たすまでの操作の列を探す。pen：被弾と情報の減りをどれだけ嫌うか。
 function search(s0, goal, pen, cap = 400000) {
   const d = goal.c === undefined ? null : field(goal.area, goal.c, goal.r), a = S.A[goal.area ?? 0];
-  const h = s => goal.h ? goal.h(s) : !d || s.area !== goal.area ? 0 : d[Math.floor((s.p.y + 10) / T) * a.w + Math.floor((s.p.x + 5) / T)] * T / 4.2 * 1.6;
+  const h = s => goal.h ? goal.h(s) : !d || s.area !== goal.area ? 0 : d[Math.floor((s.p.y + 16) / T) * a.w + Math.floor((s.p.x + 5) / T)] * T / 4.2 * 1.6;
   const open = new Heap(), seen = new Set([key(s0)]); open.push({ s: s0, g: 0, f: h(s0), par: null, a: null });
   let n = 0;
   while (open.a.length && n++ < cap) {
@@ -77,7 +77,7 @@ function duel(s0, pen) {
   }
   return s.bossDead ? { s, path } : null;
 }
-const near = (area, c, r) => ({ area, c, r, test: s => s.area === area && Math.abs(s.p.x + 5 - c * T - 8) < 12 && Math.abs(s.p.y + 10 - r * T - 6) < 14 });
+const near = (area, c, r) => ({ area, c, r, test: s => s.area === area && Math.abs(s.p.x + 5 - c * T - 8) < 12 && Math.abs(s.p.y + 16 - r * T - 6) < 14 });
 const ROUTE = [
   ['東埠頭を抜ける', { area: 0, c: 94, r: 23, test: s => s.area === 1 }],
   ['ブースターを拾う', { area: 1, c: 67, r: 15, test: s => s.ab.dash }],
@@ -113,8 +113,8 @@ const JOBS = {
   careful: () => run(1), rush: () => run(0),
   // 関門：装備が足りないと先へ進めない
   gateDash: () => sealed(bare(() => {}), s => s.ab.kick),
-  gateKick: () => sealed(bare(s => { s.area = 1; s.ab.dash = true; s.p.x = 18; s.p.y = 24 * T - 20; }), s => s.p.x > 93 * T && s.p.y < 7 * T),
-  gateAir: () => sealed(bare(s => { s.area = 2; s.ab.dash = s.ab.kick = true; s.got = -1; s.p.x = 18; s.p.y = 14 * T - 20; }), s => s.p.x > 59 * T && s.p.y < 14 * T),
+  gateKick: () => sealed(bare(s => { s.area = 1; s.ab.dash = true; s.p.x = 18; s.p.y = 24 * T - S.PH; }), s => s.p.x > 93 * T && s.p.y < 7 * T),
+  gateAir: () => sealed(bare(s => { s.area = 2; s.ab.dash = s.ab.kick = true; s.got = -1; s.p.x = 18; s.p.y = 14 * T - S.PH; }), s => s.p.x > 59 * T && s.p.y < 14 * T),
   idle: () => { const s = S.create(); for (let i = 0; i < 3600; i++) S.step(s, {}); return { hp: s.p.hp, data: s.data, x: s.p.x }; },
   mash: () => { let z = 7; const rnd = () => (z = z * 48271 % 2147483647) / 2147483647, out = [];
     for (let k = 0; k < 20; k++) { const s = S.create(); let a = {}; for (let i = 0; i < 60 * 240 && !s.done && !s.over; i++) { if (i % 12 === 0) a = { l: rnd() < 0.2, r: rnd() < 0.7, jump: rnd() < 0.5, dash: rnd() < 0.3, shoot: true }; S.step(s, a); } out.push({ area: s.area, done: s.done, over: s.over, deaths: s.deaths, data: s.data }); }

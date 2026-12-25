@@ -1,6 +1,6 @@
 // 宵闇便：ルール。描画と音は含めない。同じ入力なら同じ結果になる。
 (function (root) {
-  const T = 16, PW = 10, PH = 20, DT = 1 / 60;
+  const T = 16, PW = 10, PH = 26, DT = 1 / 60;
   // タイル：0 空き、1 壁と床、2 水や電流、10+n 出入口 n
   function mk(name, w, h) { return { name, w, h, g: new Uint8Array(w * h), ents: [] }; }
   function box(a, x0, y0, x1, y1, v = 1) { for (let r = y0; r <= y1; r++) for (let c = x0; c <= x1; c++) a.g[r * a.w + c] = v; }
@@ -50,7 +50,7 @@
   // 装備とタンクに通し番号を振る
   const ITEM = { D: 'dash', K: 'kick', J: 'air', T: 'tank' }; let nItem = 0;
   for (const a of A) for (const e of a.ents) if (ITEM[e.k]) e.id = nItem++;
-  const SIZE = { d: [12, 10], t: [12, 12], j: [12, 12], r: [10, 18] }, HP = { d: 2, t: 3, j: 4, r: 2 };
+  const SIZE = { d: [16, 12], t: [14, 14], j: [14, 14], r: [10, 24] }, HP = { d: 2, t: 3, j: 4, r: 2 };
   const ARENA0 = 84 * T, ARENA1 = 111 * T, JAM = 52;
 
   function tile(s, c, r) {
@@ -144,7 +144,7 @@
       else if (jp && ab.air && p.aj && !p.ground && p.coy <= 0) { p.vy = -5.6; p.aj = false; p.jb = 0; s.ev.push('air'); }
       if (!inp.jump && p.vy < -2) p.vy = -2;
     }
-    const oy = p.dashT > 0 ? 8 : 0, w = move(s, p, PW, PH - oy, oy);
+    const oy = p.dashT > 0 ? PH - 12 : 0, w = move(s, p, PW, PH - oy, oy);
     if (w && p.dashT > 0 && hit(s, p.x, p.y, PW, PH)) p.dashDir = -p.dashDir;
     p.ground = p.vy >= 0 && hit(s, p.x, p.y + PH, PW, 1);
     if (p.ground) {
@@ -167,7 +167,7 @@
     }
     // ショット
     if (inp.shoot && p.cd <= 0 && s.shots.length < 3 && p.dashT <= 0) {
-      p.cd = 9; s.shots.push(inp.u ? { x: p.x + PW / 2 - 1, y: p.y - 2, vx: 0, vy: -5, l: 22 } : { x: p.x + PW / 2 + p.face * 6 - 2, y: p.y + 7, vx: p.face * 5, vy: 0, l: 22 }); s.ev.push('shot');
+      p.cd = 9; s.shots.push(inp.u ? { x: p.x + PW / 2 - 1, y: p.y - 2, vx: 0, vy: -5, l: 22 } : { x: p.x + PW / 2 + p.face * 8 - 2, y: p.y + 6, vx: p.face * 5, vy: 0, l: 22 }); s.ev.push('shot');
     }
     for (const q of s.shots) {
       q.x += q.vx; q.y += q.vy; q.l--; const w2 = q.vx ? 5 : 3, h2 = q.vx ? 3 : 5;
@@ -188,7 +188,7 @@
     const a = Math.atan2(ty - y, tx - x) + turn; s.bul.push({ x: x - 2, y: y - 2, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, l: 150 }); s.ev.push('fire');
   }
   function foes(s) {
-    const p = s.p, px = p.x + PW / 2, py = p.y + PH / 2, oy = p.dashT > 0 ? 8 : 0;
+    const p = s.p, px = p.x + PW / 2, py = p.y + PH / 2, oy = p.dashT > 0 ? PH - 12 : 0;
     for (const e of s.en) {
       if (e.hp <= 0) continue; if (e.fl > 0) e.fl--;
       const ex = e.x + e.w / 2, ey = e.y + e.h / 2, dx = px - ex, dy = py - ey;
@@ -219,8 +219,8 @@
   function bossStep(s) {
     const p = s.p;
     if (s.area !== 2 || s.bossDead || s.noEn) return;
-    if (!s.arena) { if (p.x > 87 * T && p.y < 14 * T) { s.arena = true; s.boss = { x: 104 * T, y: 14 * T - 26, w: 28, h: 26, hp: 60, st: 'idle', t: 50, dir: -1, n: 0, r: 0, fl: 0 }; s.ev.push('boss'); } return; }
-    const b = s.boss, px = p.x + PW / 2, py = p.y + PH / 2, bx = b.x + b.w / 2, by = b.y + b.h / 2, mad = b.hp <= 30, oy = p.dashT > 0 ? 8 : 0;
+    if (!s.arena) { if (p.x > 87 * T && p.y < 14 * T) { s.arena = true; s.boss = { x: 104 * T, y: 14 * T - 34, w: 36, h: 34, hp: 60, st: 'idle', t: 50, dir: -1, n: 0, r: 0, fl: 0 }; s.ev.push('boss'); } return; }
+    const b = s.boss, px = p.x + PW / 2, py = p.y + PH / 2, bx = b.x + b.w / 2, by = b.y + b.h / 2, mad = b.hp <= 30, oy = p.dashT > 0 ? PH - 12 : 0;
     if (b.fl > 0) b.fl--;
     if (b.hp <= 0) { s.bossDead = true; s.arena = false; s.boss = null; s.bul = []; s.ev.push('bossdie:' + (bx | 0) + ':' + (by | 0)); return; }
     b.t--; b.r = 0;
@@ -232,7 +232,7 @@
       b.x += b.dir * (mad ? 3.9 : 3.2);
       if (b.x <= ARENA0 || b.x + b.w >= ARENA1) { b.x = Math.max(ARENA0, Math.min(ARENA1 - b.w, b.x)); b.st = 'idle'; b.t = mad ? 26 : 44; s.ev.push('thud'); }
     } else if (b.st === 'volley') {
-      if (b.t % 14 === 0) fire(s, bx + b.dir * 10, by - 6, px, py, 2, ((b.t / 14) % 3 - 1) * 0.16);
+      if (b.t % 14 === 0) fire(s, bx + b.dir * 14, by - 8, px, py, 2, ((b.t / 14) % 3 - 1) * 0.16);
       if (b.t <= 0) { b.st = 'idle'; b.t = mad ? 26 : 44; }
     } else if (b.st === 'jam') {
       b.r = Math.min(84, (80 - b.t) * 2.4);
