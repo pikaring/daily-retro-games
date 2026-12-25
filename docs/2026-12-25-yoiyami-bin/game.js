@@ -181,18 +181,20 @@
     for (const q of s.bul) { R(q.x - cx - 1, q.y - cy - 1, 6, 6, '#ff5a2a'); R(q.x - cx, q.y - cy, 4, 4, '#ffd24a'); R(q.x - cx + 1, q.y - cy + 1, 2, 2, '#ffffff'); }
     for (const q of parts) R(q.x - cx, q.y - cy, q.l > 8 ? 2 : 1, q.l > 8 ? 2 : 1, q.c);
     if (scene && scene.t > 2.1 && scene.t < 5.1) {                     // 素顔の大写し
-      const k = Math.min(1, (scene.t - 2.1) * 4, (5.1 - scene.t) * 4), h = Math.round(32 * k), my = 78;
-      g.globalAlpha = 0.9; R(0, my - h, W, h * 2, '#0c0b18'); g.globalAlpha = 1; R(0, my - h, W, 1, L.neon); R(0, my + h - 1, W, 1, L.neon);
+      const k = Math.min(1, (scene.t - 2.1) * 4, (5.1 - scene.t) * 4), h = Math.round(49 * k), my = 59;
+      R(0, my - h, W, h * 2, '#00001e'); R(0, my - h, W, 1, L.neon); R(0, my + h - 1, W, 1, L.neon);
       if (k === 1) {
-        g.fillStyle = L.sky[1]; for (let n = 0; n < 14; n++) { const w = 20 + rnd(n) * 60, x = (rnd(n + 20) * 400 + (calm ? 0 : clock * (180 + n * 20))) % 400 - 80; g.fillRect(Math.round(x), my - 28 + n * 4, w, 1); }
-        g.save(); g.beginPath(); g.rect(0, my - h + 1, W, h * 2 - 2); g.clip(); Sprites.face(g, Math.round(104 + Math.max(0, 2.6 - scene.t) * 300), my - 27, calm ? 0 : clock); g.restore();
+        g.fillStyle = L.sky[1]; for (let n = 0; n < 22; n++) { const w = 20 + rnd(n) * 60, x = (rnd(n + 20) * 400 + (calm ? 0 : clock * (180 + n * 20))) % 400 - 80; g.fillRect(Math.round(x), my - 46 + n * 4, w, 1); }
+        g.save(); g.beginPath(); g.rect(0, my - h + 1, W, h * 2 - 2); g.clip(); Sprites.face(g, Math.round(56 + Math.max(0, 2.6 - scene.t) * 300), my - 48, calm ? 0 : clock); g.restore();
       }
     }
     g.fillStyle = '#b8d0ff'; g.globalAlpha = 0.4;                      // 雨
     for (let k = 0; k < 46; k++) { const t = calm ? 0 : clock, x = (rnd(k) * 300 + t * (60 + rnd(k + 9) * 30) * -0.3 - cx * 0.6) % 280, y = (rnd(k + 50) * H + t * (300 + rnd(k + 5) * 160)) % H; g.fillRect(Math.round(x < 0 ? x + 280 : x), Math.round(y), 1, 5); }
     g.globalAlpha = 1;
     if (s.jam && Math.floor(clock * 20) % 3 === 0 && !calm) { g.fillStyle = '#ff6ab0'; g.globalAlpha = 0.3; for (let k = 0; k < 6; k++) g.fillRect(0, Math.floor(rnd(clock * 50 + k) * H), W, 1); g.globalAlpha = 1; }
-    if (mode !== 'title') {
+    const cut = scene && scene.t > 2.1 && scene.t < 5.1;
+    if (mode !== 'title' && cut) $('info').textContent = '';
+    else if (mode !== 'title') {
       for (let k = 0; k < p.max; k++) { R(6 + k * 8, 6, 7, 7, '#14121c'); R(7 + k * 8, 7, 5, 5, k < p.hp ? '#7af0c0' : '#3a3e58'); }
       R(6, 16, 62, 5, '#14121c'); R(7, 17, Math.round(60 * s.data / 100), 3, s.jam && Math.floor(clock * 10) & 1 ? '#ffffff' : s.data < 30 ? '#ff5a5a' : '#ffb020');
       [['dash', '#3ef0e0'], ['kick', '#c08aff'], ['air', '#ffe04a']].forEach(([k, c], n) => { R(6 + n * 8, 24, 7, 4, '#14121c'); R(7 + n * 8, 25, 5, 2, s.ab[k] ? c : '#3a3e58'); });

@@ -126,24 +126,12 @@
     const e = limb(10, t + 20, aim ? 1.9 : 1.0, 7, 3, 2, 1), ca = aim ? 1.9 : 1.0; limb(e[0], e[1], ca + 0.7, 4, 1, 1); limb(e[0], e[1], ca - 0.7, 4, 1, 1); dab(e[0], e[1], 3, 3);  // 情報をつかむ腕
     outline(); blit(g, x + 18, y + 34, b.dir < 0, aim && Math.floor(clock * 14) & 1 ? HOT : MECH, b.fl > 0);
   }
-  // 素顔の大きな絵。48×56 ドット。髪は風で流れる。
+  // 素顔の大きな絵（face.png、144×96）。髪の右側だけ、行ごとに少しずらして風になびかせる。
+  const FACE = new Image(); FACE.src = 'face.png';
   function face(g, X, Y, clock) {
-    const Hd = '#5a1c80', Hm = '#9a3cc0', Hl = '#e08af4', S1 = '#fbdcbc', S2 = '#f0bc94', S3 = '#c88a6c', K = '#0c0b18';
-    for (let y = 0; y < 56; y++) for (let x = 0; x < 48; x++) {
-      let c = null;
-      const flow = 15 + (x - 28) * 0.3 + Math.sin(x * 0.35 - clock * 7) * (x - 26) * 0.12;
-      if (x > 26 && y > flow && y < flow + 17 - (x - 26) * 0.45) c = (Math.floor(y - flow + x * 0.5) % 5 === 0) ? Hl : (y - flow > 11 ? Hd : Hm);          // 流れる髪
-      if (((x - 22) / 15) ** 2 + ((y - 19) / 16) ** 2 < 1) c = (x + y * 2) % 9 === 0 ? Hl : x > 28 ? Hd : Hm;                                           // 後ろ髪
-      if (y >= 38 && y < 47 && x >= 17 && x <= 26) c = x > 23 ? S3 : S2;                                                                              // 首
-      if (y >= 44) { const w = 8 + (y - 44) * 2.4; if (Math.abs(x - 22) < w) { c = '#22222e'; if (Math.abs(x - 22) > w - 2) c = '#5c6088'; if (Math.abs(x - 22) < 6 && y < 50) c = y < 46 ? '#5c6088' : '#17171f'; if (x === 22 && y > 46) c = '#8e98c8'; if (x === 14 || x === 15) c = '#e8305a'; } }
-      const rx = y < 28 ? 10 : 10 - (y - 28) * 0.62; if (y >= 11 && y < 40 && Math.abs(x - 21) < rx && ((y - 24) / 15) ** 2 < 1) c = x > 26 ? S2 : S1;   // 顔
-      if (c && c[1] === 'f' && y > 35 && Math.abs(x - 21) > rx - 1.5) c = S3;
-      if (y < 18 + Math.sin(x * 0.7) * 2.5 - (x < 16 ? 0 : (x - 16) * 0.25) && ((x - 21) / 11) ** 2 + ((y - 20) / 11) ** 2 < 1) c = (x * 3 + y) % 7 === 0 ? Hl : Hm;   // 前髪
-      if (c) { g.fillStyle = c; g.fillRect(X + x, Y + y, 1, 1); }
-    }
-    const R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(X + x, Y + y, w, h); };
-    for (const ex of [13, 23]) { R(ex, 23, 6, 1, K); R(ex - 1, 24, 1, 1, K); R(ex, 24, 6, 3, '#ffffff'); R(ex + 2, 24, 3, 3, '#3a8ad0'); R(ex + 3, 25, 1, 2, K); R(ex + 2, 24, 1, 1, '#ffffff'); R(ex, 27, 5, 1, S3); R(ex, 20, 6, 1, Hd); }
-    R(19, 29, 1, 3, S2); R(19, 32, 2, 1, S3); R(17, 35, 6, 1, '#d8506a'); R(18, 36, 4, 1, '#b83a58'); R(16, 34, 1, 1, S3); R(23, 34, 1, 1, S3); R(11, 29, 2, 1, '#f4a8a0'); R(27, 29, 2, 1, '#f4a8a0');
+    if (!FACE.complete || !FACE.naturalWidth) return;
+    g.drawImage(FACE, 0, 0, 82, 96, X, Y, 82, 96);
+    for (let y = 0; y < 96; y++) { const k = Math.min(1, y < 70 ? 1 : (80 - y) / 10); g.drawImage(FACE, 82, y, 62, 1, X + 82 + (k > 0 ? Math.round(Math.sin(y * 0.33 - clock * 5) * 0.8 * k) : 0), Y + y, 62, 1); }
   }
   window.Sprites = { face, hero, chaser, client, drone, turret, jammer, boss };
 }
