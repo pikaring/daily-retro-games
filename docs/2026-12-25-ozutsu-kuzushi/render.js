@@ -29,6 +29,10 @@
     wood: tex((x, y) => edge(x, y) ? [92, 54, 30] : x === 1 || y === 1 ? [236, 178, 108] : x === 14 || y === 14 ? [150, 96, 52] : (y === 5 || y === 10) ? [156, 100, 54] : (x === 3 || x === 12) && (y === 3 || y === 12) ? [70, 44, 30] : mix([206, 144, 80], [184, 124, 66], rnd(x * 3 + y * 17))),
     plank: tex((x, y) => y === 0 || y === 15 ? [92, 54, 30] : y === 1 ? [240, 190, 120] : y === 14 ? [150, 96, 52] : x === 0 ? [120, 74, 40] : y === 8 ? [168, 110, 60] : mix([214, 154, 88], [192, 132, 72], rnd(x * 5 + y * 13))),
     stone: tex((x, y) => edge(x, y) ? [58, 62, 80] : x === 1 || y === 1 ? [208, 214, 226] : x === 14 || y === 14 ? [104, 110, 130] : (x + y === 13 && x > 4 && x < 10) || (x === 9 && y > 8 && y < 12) ? [84, 90, 110] : mix([164, 170, 186], [138, 144, 164], rnd(x * 7 + y * 31))),
+    ishigaki: tex((x, y) => { const row = y >> 2, o = (row * 5) % 7, seam = y % 4 === 0 || (x + o) % (row % 2 ? 6 : 5) === 0; return seam ? [52, 54, 64] : y % 4 === 1 ? [190, 192, 196] : mix([150, 152, 158], [124, 126, 136], rnd((x + o) * 3 + row * 11 + (y & 1))); }),
+    plate: tex((x, y) => edge(x, y) ? [16, 18, 28] : (x === 3 || x === 12) && (y === 3 || y === 12) ? [150, 160, 190] : x === 1 || y === 1 ? [110, 120, 150] : x === 14 || y === 14 ? [28, 30, 44] : x + y === 15 || x + y === 16 ? [70, 78, 104] : mix([56, 62, 84], [46, 50, 70], rnd(x * 3 + y * 7))),
+    pot: tex((x, y) => y < 2 ? [60, 34, 24] : y < 6 ? ((x * 3 + y) % 5 < 2 ? [236, 226, 190] : [120, 150, 150]) : y === 6 && x % 3 === 0 ? [236, 226, 190] : mix([150, 86, 50], [128, 70, 42], rnd(x * 5 + y * 3))),
+    water: tex((x, y) => (x + y) % 5 === 0 ? [200, 236, 255] : [70, 130, 200]),
     powder: tex((x, y) => edge(x, y) ? [60, 20, 20] : (y > 5 && y < 10) ? ((x + y) % 4 < 2 ? [250, 210, 60] : [40, 30, 30]) : x === 1 || y === 1 ? [255, 130, 110] : mix([214, 56, 48], [186, 40, 40], rnd(x + y * 9))),
     daruma: tex((x, y) => edge(x, y) ? [80, 14, 20] : (x + y) % 8 === 0 ? [250, 200, 70] : x === 1 || y === 1 ? [255, 120, 100] : mix([212, 40, 44], [184, 28, 38], rnd(x * 3 + y * 5))),
     face: tex((x, y) => {
@@ -88,15 +92,16 @@
   const qrot = (q, v) => { const x = q.x, y = q.y, z = q.z, w = q.w, ix = w * v[0] + y * v[2] - z * v[1], iy = w * v[1] + z * v[0] - x * v[2], iz = w * v[2] + x * v[1] - y * v[0], iw = -x * v[0] - y * v[1] - z * v[2]; return [ix * w + iw * -x + iy * -z - iz * -y, iy * w + iw * -y + iz * -x - ix * -z, iz * w + iw * -z + ix * -y - iy * -x]; };
   const ID = { x: 0, y: 0, z: 0, w: 1 };
   // 箱。pos：中心。q：向き。h：半分の大きさ。T：模様（{ side, top, front } のどれか、または1つ）。
-  function box(pos, q, h, T, rep, glow) {
+  function box(pos, q, h, T, rep, glow, o) {
     const X = qrot(q, [1, 0, 0]), Y = qrot(q, [0, 1, 0]), Z = qrot(q, [0, 0, 1]);
+    if (o) pos = [pos[0] + X[0] * o[0] + Y[0] * o[1] + Z[0] * o[2], pos[1] + X[1] * o[0] + Y[1] * o[1] + Z[1] * o[2], pos[2] + X[2] * o[0] + Y[2] * o[1] + Z[2] * o[2]];
     const P = (a, b, c) => [pos[0] + X[0] * a * h[0] + Y[0] * b * h[1] + Z[0] * c * h[2], pos[1] + X[1] * a * h[0] + Y[1] * b * h[1] + Z[1] * c * h[2], pos[2] + X[2] * a * h[0] + Y[2] * b * h[1] + Z[2] * c * h[2]];
     const neg = v => [-v[0], -v[1], -v[2]], side = T.side || T, top = T.top || side, front = T.front || side;
-    const rx = rep ? Math.max(1, Math.round(h[0] / h[1])) : 1, rz = rep ? Math.max(1, Math.round(h[2] / h[1])) : 1;
-    quad([P(-1, 1, 1), P(1, 1, 1), P(1, -1, 1), P(-1, -1, 1)], Z, front, rx, 1, false, glow);
-    quad([P(1, 1, -1), P(-1, 1, -1), P(-1, -1, -1), P(1, -1, -1)], neg(Z), side, rx, 1, false, glow);
-    quad([P(1, 1, 1), P(1, 1, -1), P(1, -1, -1), P(1, -1, 1)], X, side, rz, 1, false, glow);
-    quad([P(-1, 1, -1), P(-1, 1, 1), P(-1, -1, 1), P(-1, -1, -1)], neg(X), side, rz, 1, false, glow);
+    const m = Math.min(h[0], h[1], h[2]), rx = rep ? Math.max(1, Math.round(h[0] / m)) : 1, ry = rep ? Math.max(1, Math.round(h[1] / m)) : 1, rz = rep ? Math.max(1, Math.round(h[2] / m)) : 1;
+    quad([P(-1, 1, 1), P(1, 1, 1), P(1, -1, 1), P(-1, -1, 1)], Z, front, rx, ry, false, glow);
+    quad([P(1, 1, -1), P(-1, 1, -1), P(-1, -1, -1), P(1, -1, -1)], neg(Z), side, rx, ry, false, glow);
+    quad([P(1, 1, 1), P(1, 1, -1), P(1, -1, -1), P(1, -1, 1)], X, side, rz, ry, false, glow);
+    quad([P(-1, 1, -1), P(-1, 1, 1), P(-1, -1, 1), P(-1, -1, -1)], neg(X), side, rz, ry, false, glow);
     quad([P(-1, 1, -1), P(1, 1, -1), P(1, 1, 1), P(-1, 1, 1)], Y, top, rx, rz, false, glow);
     quad([P(-1, -1, 1), P(1, -1, 1), P(1, -1, -1), P(-1, -1, -1)], neg(Y), top, rx, rz, false, glow);
   }
@@ -122,5 +127,5 @@
   function ground(T, far = -34) { const near = Math.ceil(cam.p[2]); for (let z = far; z < near; z += 2) for (let x = -44; x < 44; x += 4) quad([[x, 0, z], [x + 4, 0, z], [x + 4, 0, z + 2], [x, 0, z + 2]], [0, 1, 0], T, 4, 2, true); }
   function shadow(x, z, hx, hz, T) { const q = [[x - hx, 0.01, z - hz], [x + hx, 0.01, z - hz], [x + hx, 0.01, z + hz], [x - hx, 0.01, z + hz]]; const s = q.map(v => proj(v[0], v[1], v[2])); if (s.some(v => !v)) return; const t = T[0]; tri([s[0][0], s[0][1], s[0][2], 0, 0], [s[1][0], s[1][1], s[1][2], 1, 0], [s[2][0], s[2][1], s[2][2], 1, 1], t); tri([s[0][0], s[0][1], s[0][2], 0, 0], [s[2][0], s[2][1], s[2][2], 1, 1], [s[3][0], s[3][1], s[3][2], 0, 1], t); }
   const horizon = () => { const s = proj(cam.p[0] + cam.f[0] * 1, 0, cam.p[2] - 4000); return s ? s[1] : CY; };
-  window.R3 = { W, H, F, init, look, proj, unproj, begin, end, quad, box, tube, ball, ground, shadow, horizon, TEX, ID, cam, get ctx() { return g; } };
+  window.R3 = { W, H, F, init, look, proj, unproj, begin, end, quad, box, tube, ball, ground, shadow, horizon, TEX, ID, cam, rot: qrot, get ctx() { return g; } };
 }

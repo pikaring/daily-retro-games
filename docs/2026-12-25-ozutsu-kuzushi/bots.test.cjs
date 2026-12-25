@@ -20,11 +20,11 @@ const BOTS = {
   mash: () => s => ({ x: 0, y: Sim.TY + 1.2, fire: true }),
   // 積んである範囲を、決まった順にばらばらに撃つ
   spray: () => { let n = 0; return s => { n++; return { x: Math.sin(n * 12.9898) * 2.4, y: Sim.TY + 0.2 + Math.abs(Math.sin(n * 78.233)) * 3.2, fire: true }; }; },
-  // いちばん下のブロックを、盾のすき間を見て撃つ。崩れている間は待つ
+  // いちばん上のブロックから順に、盾のすき間を見て撃つ。崩れている間は待つ
   skilled: () => s => {
     const L = live(s); if (!L.length || s.t - s.last < 42) return null;
     if (L.some(e => e.b.sleepState !== 2 && e.b.velocity.lengthSquared() > 0.6) && s.t - s.last < 150) return null;
-    L.sort((a, b) => (a.b.position.y - b.b.position.y) || (a.id - b.id));
+    L.sort((a, b) => (b.b.position.y - a.b.position.y) || (a.id - b.id));
     for (const e of L.slice(0, 4)) { const p = e.b.position; if (open(s, p.x, p.y)) return { x: p.x, y: p.y, fire: true }; }
     return null;
   }

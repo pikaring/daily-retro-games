@@ -51,8 +51,9 @@
     return c;
   }
   const BG = LOOK.map((_, i) => makeBg(i)), work = document.createElement('canvas'); work.width = W; work.height = H; const wg = work.getContext('2d', { willReadFrequently: true });
-  function bgPixels(i, clock, party) {
+  function bgPixels(i, clock, party, off) {
     const t = calm ? 0 : clock, R = (x, y, w, h, col) => { wg.fillStyle = col; wg.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
+    wg.setTransform(1, 0, 0, 1, 0, 0); wg.fillStyle = `rgb(${LOOK[i].sky[0]})`; wg.fillRect(0, 0, W, H); wg.setTransform(1, 0, 0, 1, 0, off);      // 見下ろす角度に合わせて、遠景を上下にずらす
     wg.drawImage(BG[i], 0, 0);
     if (i === 0) {
       for (let k = 0; k < 5; k++) { const x = (rnd(k) * 340 + t * (3 + k)) % 340 - 60, y = 14 + k * 13; for (const [dx, dy, w] of [[0, 4, 44], [6, 0, 26], [22, 2, 30], [10, 8, 40]]) R(x + dx, y + dy, w, 5, dy === 8 ? '#dcecf4' : '#ffffff'); }
@@ -91,14 +92,15 @@
   const rankOf = v => v >= 19000 ? "S" : v >= 15000 ? "A" : v >= 11000 ? "B" : "C";
   function fx(name, v, gap = 60) { const now = performance.now(); if (now - (lastFx[name] || 0) < gap) return; lastFx[name] = now; Sound.fx(name, v); }
   function puff(x, y, z, n, col, sp, life = 26, grav = 6) { for (let k = 0; k < n; k++) parts.push({ x, y, z, vx: (Math.random() - 0.5) * sp, vy: Math.random() * sp * 0.8, vz: (Math.random() - 0.3) * sp, l: life * (0.6 + Math.random() * 0.6), m: life, c: col[k % col.length], grav }); }
-  const CHIP = { w: ['#f0c080', '#c08a4a', '#8a5a30'], s: ['#e0e4f0', '#a0a8c0', '#70788c'], b: ['#ff6a50', '#ffd060', '#402020'], D: ['#ff5a50', '#ffd060', '#fff0e0'] };
+  const CHIP = { i: ['#ffffff', '#ffe890', '#8a94b8'], k: ['#c8ecff', '#4a8ad0', '#96583a'], w: ['#f0c080', '#c08a4a', '#8a5a30'], s: ['#e0e4f0', '#a0a8c0', '#70788c'], b: ['#ff6a50', '#ffd060', '#402020'], D: ['#ff5a50', '#ffd060', '#fff0e0'] };
   function events() {
     for (const e of s.ev) {
       const k = e[0];
       if (k === 'fire') { fx('fire', 0, 0); recoil = 1; shake = Math.max(shake, 4); flash = 3; puff(Sim.MUZ[0], Sim.MUZ[1], Sim.MUZ[2] - 0.2, 7, ['#ffffff', '#d8d8e0', '#a8a8b8'], 2.4, 30, -1); shots++; }
-      else if (k === 'hit') { fx(e[1] === 's' ? 'stone' : 'wood', e[2], 50); if (e[6] || e[2] > 0.5) puff(e[3], e[4], e[5] + 0.2, Math.ceil(e[2] * 6), CHIP[e[1]], 3 + e[2] * 3); if (e[6]) shake = Math.max(shake, 2 + e[2] * 3); }
+      else if (k === 'hit') { fx(e[1] === 'i' ? 'clang' : e[1] === 's' || e[1] === 'k' ? 'stone' : 'wood', e[2], e[1] === 'i' ? 120 : 50); if (e[6] || e[2] > 0.5) puff(e[3], e[4], e[5] + 0.2, Math.ceil(e[2] * 6), CHIP[e[1]], 3 + e[2] * 3); if (e[6]) shake = Math.max(shake, 2 + e[2] * 3); }
       else if (k === 'off') { fx('off', 0, 70); }
       else if (k === 'boom') { fx('boom', 0, 0); shake = 12; booms.push({ x: e[1], y: e[2], z: e[3], t: 0 }); puff(e[1], e[2], e[3], 26, ['#ffffff', '#ffe060', '#ff8030', '#603030'], 9, 34); }
+      else if (k === 'crack') { fx('stone', 1, 0); fx('pop', 0, 0); shake = Math.max(shake, 5); puff(e[1], e[2], e[3], 12, ['#96583a', '#c8845a', '#5a3424'], 5, 30); puff(e[1], e[2] + 0.1, e[3], 22, ['#ffffff', '#c8ecff', '#6ab0f0', '#4a8ad0'], 4.5, 36, 9); }
       else if (k === 'clang') { fx('clang', 0, 120); puff(e[1], e[2], e[3] + 0.2, 8, ['#ffffff', '#ffe890'], 5, 14); shake = Math.max(shake, 3); }
       else if (k === 'clear') { Sound.fx('clear'); }
       else if (k === 'fail') { Sound.fx('fail'); }
@@ -141,15 +143,23 @@
   const lantern = x => { R3.box([x, 0.12, -1.2], R3.ID, [0.32, 0.12, 0.32], T.rock); R3.box([x, 0.75, -1.2], R3.ID, [0.11, 0.5, 0.11], T.rock); R3.box([x, 1.47, -1.2], R3.ID, [0.26, 0.22, 0.26], T.lamp, false, stage === 3 || stage === 2); R3.box([x, 1.76, -1.2], R3.ID, [0.4, 0.07, 0.4], T.dark); };
   function draw() {
     const L = LOOK[stage], S = ST[stage], k = intro * intro, orbit = mode === 'title' && !calm ? Math.sin(clock * 0.25) * 1.6 : 0;
-    R3.look(orbit + Math.sin(k * 2.4) * 3, 2.7 + k * 1.8, 9.6 + k * 4.5, 0, 2.55, 0);
-    R3.begin(bgPixels(stage, clock, mode === 'end'));
+    R3.look(orbit + Math.sin(k * 2.4) * 3, 3.2 + k * 1.8, 9.6 + k * 4.5, 0, 2.6, 0);
+    R3.begin(bgPixels(stage, clock, mode === 'end', Math.round(R3.horizon() - HZ)));
     R3.ground(L.ground);
     for (const t of S.tables) R3.shadow(t.x + 0.25, t.z - 0.1, t.hx + 0.1, t.hz + 0.25, L.ground);
     lantern(-3.5); lantern(3.5);
     for (const t of S.tables) { R3.box([t.x, 0.08, t.z], R3.ID, [0.55, 0.08, 0.42], T.rock); R3.box([t.x, (t.y - 0.24) / 2 + 0.08, t.z], R3.ID, [0.2, (t.y - 0.24) / 2 - 0.08, 0.2], T.dark); R3.box([t.x, t.y - 0.12, t.z], R3.ID, [t.hx, 0.12, t.hz], T.lacquer, true); }
     for (const e of s.blocks) if (!e.gone) {
-      const p = e.b.position, long = e.sx > Sim.U * 1.2;
-      R3.box([p.x, p.y, p.z], e.b.quaternion, [e.sx / 2, e.sy / 2, e.sz / 2], e.t === 'D' ? { side: T.daruma, front: T.face } : e.t === 'b' ? T.powder : e.t === 's' ? T.stone : long ? T.plank : T.wood, long);
+      const p = e.b.position, q = e.b.quaternion, P = [p.x, p.y, p.z];
+      if (e.t === 'k') {                                                                  // 水瓶
+        const u = R3.rot(q, [0, 1, 0]), at = k => [p.x + u[0] * k, p.y + u[1] * k, p.z + u[2] * k];
+        R3.tube(at(-0.25), at(0.02), 0.17, 0.27, T.pot); R3.tube(at(0.02), at(0.25), 0.27, 0.2, T.pot, T.water); continue;
+      }
+      for (const a of e.parts) {
+        const m = Math.min(...a.h), long = Math.max(...a.h) > m * 1.4, big = m > Sim.U * 0.6;
+        const tex = e.t === 'D' ? { side: T.daruma, front: T.face } : e.t === 'b' ? T.powder : e.t === 's' ? T.ishigaki : e.t === 'i' ? T.plate : long && a.h[1] === m ? T.plank : T.wood;
+        R3.box(P, q, a.h, tex, e.t !== 'D' && (long || (big && e.t !== 'w')), false, a.o);
+      }
     }
     for (const h of s.shields) { const p = h.b.position; R3.box([p.x, p.y, p.z], R3.ID, [h.hx, h.hy, 0.08], T.shield); R3.box([p.x, p.y + h.hy + 2, p.z], R3.ID, [0.03, 2, 0.03], T.dark); }
     for (const q of s.balls) R3.ball(q.b.position.x, q.b.position.y, q.b.position.z, 0.2);
