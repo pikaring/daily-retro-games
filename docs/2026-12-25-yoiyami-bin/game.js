@@ -64,7 +64,7 @@
   });
 
   // ---- 状態 ----
-  let bot = null, s = Sim.create(), mode = 'title', clock = 0, cam = { x: 0, y: 0 }, parts = [], ghosts = [], shake = 0, cardT = 0, toastT = 0, song = '', jamT = 0;
+  let bot = null, scene = null, s = Sim.create(), mode = 'title', clock = 0, cam = { x: 0, y: 0 }, parts = [], ghosts = [], shake = 0, cardT = 0, toastT = 0, song = '', jamT = 0;
   const keys = {}, pad = {}, mouse = {}, tap = {};
   const load = k => { try { return JSON.parse(localStorage.getItem('yoiyami-bin.' + k)); } catch (e) { return null; } };
   const store = (k, v) => { try { localStorage.setItem('yoiyami-bin.' + k, JSON.stringify(v)); } catch (e) {} };
@@ -77,7 +77,7 @@
   function begin(from) {
     s = Sim.create();
     if (from) { Object.assign(s, { area: from.area, got: from.got, data: from.data, t: from.t, hits: from.hits, deaths: from.deaths, bossDead: from.bossDead, st: { ...from.st }, ab: { ...from.ab } }); Object.assign(s.p, { x: from.st.x, y: from.st.y, sx: from.st.x, sy: from.st.y, max: from.max, hp: from.max }); Sim.load(s); }
-    mode = 'play'; parts = []; ghosts = []; show(''); Sound.init(); music(); snap(); card(A[s.area].name, LOOK[s.area].en); document.activeElement?.blur();
+    mode = 'play'; scene = null; parts = []; ghosts = []; show(''); Sound.init(); music(); snap(); card(A[s.area].name, LOOK[s.area].en); document.activeElement?.blur();
   }
   function keep() { saved = { area: s.area, got: s.got, data: s.data, t: s.t, hits: s.hits, deaths: s.deaths, bossDead: s.bossDead, st: s.st, ab: s.ab, max: s.p.max }; store('save', saved); }
   function title() {
@@ -92,7 +92,7 @@
       const [k, a, b] = e.split(':');
       if (k === 'item') { Sound.fx('item'); card(...ITEMS[a], 'item'); burst(px, py, 20, '#ffe04a'); }
       else if (k === 'kill') { Sound.fx('kill'); burst(+a, +b, 16, '#ffb45a'); burst(+a, +b, 8, '#ffffff', 1); }
-      else if (k === 'bossdie') { Sound.fx('kill', true); for (let i = 0; i < 5; i++) burst(+a + i * 6 - 12, +b + (i % 2) * 8 - 4, 22, i % 2 ? '#ffb45a' : '#ffffff', 3.4); shake = 30; toast('出口が開きました'); }
+      else if (k === 'bossdie') { Sound.fx('kill', true); for (let i = 0; i < 5; i++) burst(+a + i * 6 - 12, +b + (i % 2) * 8 - 4, 22, i % 2 ? '#ffb45a' : '#ffffff', 3.4); shake = 30; if (bot) toast('出口が開きました'); else scene = { t: 0 }; }
       else if (k === 'save') { Sound.fx('save'); keep(); toast('公衆端末に記録しました'); }
       else if (k === 'area') { Sound.fx('door'); snap(); card(A[s.area].name, LOOK[s.area].en); }
       else if (k === 'back') { snap(); toast('公衆端末からやり直します　情報 −10%'); }
@@ -121,7 +121,9 @@
   }
   function tick() {
     clock += Sim.DT; if (cardT > 0 && (cardT -= Sim.DT) <= 0) $('card').textContent = ''; if (toastT > 0 && (toastT -= Sim.DT) <= 0) $('toast').textContent = '';
-    if (mode === 'play') { Sim.step(s, bot ? bot(s) : input()); events(); music(); if (s.over && mode === 'play') { mode = 'over'; $('again').hidden = !saved; show('over'); } }
+    if (mode === 'play') {
+      if (scene) { input(); scene.t += Sim.DT; if (scene.t > 6) { scene = null; toast('出口が開きました'); } }   // 回収機を倒した直後は、操作を止めて素顔を見せる
+      Sim.step(s, scene ? {} : bot ? bot(s) : input()); events(); music(); if (s.over && mode === 'play') { mode = 'over'; $('again').hidden = !saved; show('over'); } }
     for (const q of parts) { q.x += q.vx; q.y += q.vy; q.vy += 0.08; q.l--; } parts = parts.filter(q => q.l > 0);
     for (const q of ghosts) q.l--; ghosts = ghosts.filter(q => q.l > 0);
     if (shake > 0) shake--;
@@ -173,11 +175,19 @@
     }
     for (const q of ghosts) { g.globalAlpha = q.l / 22; R(q.x - cx - 8, q.y - cy + 15, 24, 3, '#3ef0e0'); R(q.x - cx - 5, q.y - cy + 19, 18, 3, '#e8305a'); g.globalAlpha = 1; }
     if (p.dead <= 0 && !(p.inv > 0 && s.t & 2) && mode !== 'over')
-      Sprites.hero(g, Math.round(p.x) - cx + 5, Math.round(p.y) - cy + Sim.PH, p.slide ? p.slide : p.face, { x: p.x, vy: p.vy, run: p.ground && Math.abs(p.vx) > 0.5, air: !p.ground, dash: p.dashT > 0, slide: !!p.slide, hurt: p.lock > 0, shoot: p.cd > 2, up: p.up }, clock);
+      Sprites.hero(g, Math.round(p.x) - cx + 5, Math.round(p.y) - cy + Sim.PH, p.slide ? p.slide : p.face, { x: p.x, vy: p.vy, run: p.ground && Math.abs(p.vx) > 0.5, air: !p.ground, dash: p.dashT > 0, slide: !!p.slide, hurt: p.lock > 0, shoot: p.cd > 2, up: p.up, reach: scene && p.ground && (scene.t > 1.3 && scene.t < 1.9 || scene.t > 5.2 && scene.t < 5.8), bare: scene && p.ground && scene.t >= 1.9 && scene.t <= 5.2 }, clock);
     if (p.slide) R(p.x - cx + (p.slide > 0 ? 10 : -1), p.y - cy + 8 + (s.t & 7), 1, 3, '#c8d8ff');
     for (const q of s.shots) { R(q.x - cx, q.y - cy, q.vx ? 5 : 3, q.vx ? 3 : 5, '#3ef0e0'); R(q.x - cx + 1, q.y - cy + 1, q.vx ? 3 : 1, q.vx ? 1 : 3, '#ffffff'); }
     for (const q of s.bul) { R(q.x - cx - 1, q.y - cy - 1, 6, 6, '#ff5a2a'); R(q.x - cx, q.y - cy, 4, 4, '#ffd24a'); R(q.x - cx + 1, q.y - cy + 1, 2, 2, '#ffffff'); }
     for (const q of parts) R(q.x - cx, q.y - cy, q.l > 8 ? 2 : 1, q.l > 8 ? 2 : 1, q.c);
+    if (scene && scene.t > 2.1 && scene.t < 5.1) {                     // 素顔の大写し
+      const k = Math.min(1, (scene.t - 2.1) * 4, (5.1 - scene.t) * 4), h = Math.round(32 * k), my = 78;
+      g.globalAlpha = 0.9; R(0, my - h, W, h * 2, '#0c0b18'); g.globalAlpha = 1; R(0, my - h, W, 1, L.neon); R(0, my + h - 1, W, 1, L.neon);
+      if (k === 1) {
+        g.fillStyle = L.sky[1]; for (let n = 0; n < 14; n++) { const w = 20 + rnd(n) * 60, x = (rnd(n + 20) * 400 + (calm ? 0 : clock * (180 + n * 20))) % 400 - 80; g.fillRect(Math.round(x), my - 28 + n * 4, w, 1); }
+        g.save(); g.beginPath(); g.rect(0, my - h + 1, W, h * 2 - 2); g.clip(); Sprites.face(g, Math.round(104 + Math.max(0, 2.6 - scene.t) * 300), my - 27, calm ? 0 : clock); g.restore();
+      }
+    }
     g.fillStyle = '#b8d0ff'; g.globalAlpha = 0.4;                      // 雨
     for (let k = 0; k < 46; k++) { const t = calm ? 0 : clock, x = (rnd(k) * 300 + t * (60 + rnd(k + 9) * 30) * -0.3 - cx * 0.6) % 280, y = (rnd(k + 50) * H + t * (300 + rnd(k + 5) * 160)) % H; g.fillRect(Math.round(x < 0 ? x + 280 : x), Math.round(y), 1, 5); }
     g.globalAlpha = 1;
@@ -234,5 +244,5 @@
   $('stop').onclick = () => { pause(mode === 'play'); $('stop').blur(); };
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(true); });
   label(); title(); requestAnimationFrame(t => { last = t; frame(t); });
-  window.game = { get s() { return s; }, get mode() { return mode; }, set bot(f) { bot = f; }, draw, snap, tick };   // 動作確認用
+  window.game = { get s() { return s; }, get mode() { return mode; }, get scene() { return scene; }, set bot(f) { bot = f; }, draw, snap, tick };   // 動作確認用
 }

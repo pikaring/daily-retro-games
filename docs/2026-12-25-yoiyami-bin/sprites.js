@@ -52,24 +52,31 @@
     if (st.helmet) {
       rect(hx - 2, ny - 7, hx + 2, ny - 7, 1); rect(hx - 3, ny - 6, hx + 3, ny - 2, 2); rect(hx - 3, ny - 6, hx - 3, ny - 2, 3); rect(hx - 2, ny - 1, hx + 1, ny - 1, 3);
       rect(hx, ny - 5, hx + 3, ny - 4, 4); P(hx + 3, ny - 5, 12); P(hx - 1, ny - 6, 1);
+    } else if (st.fullface) {
+      rect(hx - 2, ny - 8, hx + 2, ny - 8, 5); rect(hx - 3, ny - 7, hx + 3, ny - 2, 5); rect(hx - 2, ny - 1, hx + 2, ny - 1, 5);
+      rect(hx - 2, ny - 8, hx + 1, ny - 8, 13); P(hx - 3, ny - 6, 13); P(hx - 3, ny - 5, 13); P(hx - 1, ny - 7, 1); P(hx, ny - 7, 12);
+      rect(hx, ny - 6, hx + 3, ny - 4, 10); rect(hx, ny - 4, hx + 3, ny - 4, 16); P(hx + 2, ny - 6, 12); P(hx + 3, ny - 6, 12); P(hx + 3, ny - 5, 12);   // 鏡のようなシールド
+      rect(hx - 3, ny - 2, hx + 3, ny - 2, 4); P(hx + 1, ny - 1, 13);
     } else {
       rect(hx - 1, ny, hx, ny, 7);
       rect(hx - 1, ny - 5, hx + 2, ny - 1, 6); P(hx + 2, ny - 1, 0); P(hx - 1, ny - 1, 7); P(hx + 1, ny - 4, 15); P(hx + 1, ny - 2, 4);
       if (st.hat) { rect(hx - 2, ny - 8, hx + 2, ny - 6, 8); rect(hx - 4, ny - 5, hx + 4, ny - 5, 8); rect(hx - 2, ny - 6, hx + 2, ny - 6, 3); }
       else {
         rect(hx - 2, ny - 7, hx + 1, ny - 7, 8); rect(hx - 3, ny - 6, hx + 2, ny - 6, 8); rect(hx - 3, ny - 5, hx, ny - 5, 8); rect(hx - 3, ny - 4, hx - 1, ny - 4, 8); rect(hx - 3, ny - 3, hx - 2, ny - 1, 8);
-        P(hx - 1, ny - 7, 9); P(hx, ny - 6, 9); P(hx - 2, ny - 5, 9);
-        rect(hx, ny - 6, hx + 2, ny - 6, 10); P(hx + 2, ny - 6, 12); rect(hx - 3, ny - 6, hx - 1, ny - 6, 5);                  // 額に上げたゴーグル
-        const sw = po.tail ?? 0.3, up = po.tailUp ?? 1;                                                                 // 後ろで結んだ髪
-        for (let i = 0; i < 9; i++) { const w = Math.sin(clock * 9 + i * 0.9) * (i * 0.16); dab(hx - 3 - i * sw - (i > 5 ? 0.5 : 0), ny - 4 + i * up * 0.9 + w, i < 6 ? 2 : 1, i % 3 === 1 ? 9 : 8); }
+        P(hx - 1, ny - 7, 9); P(hx, ny - 6, 9); P(hx - 2, ny - 5, 9); P(hx + 1, ny - 6, 9);
       }
+    }
+    if (st.tail) {                                                                                                    // 後ろで結んだ髪
+      const sw = po.tail ?? 0.3, up = po.tailUp ?? 1, ty = st.fullface ? ny - 2 : ny - 4;
+      for (let i = 0; i < 9; i++) { const w = Math.sin(clock * 9 + i * 0.9) * (i * 0.16); dab(hx - 3 - i * sw - (i > 5 ? 0.5 : 0), ty + i * up * 0.9 + w, i < 6 ? 2 : 1, i % 3 === 1 ? 9 : 8); }
     }
     // 手前の腕
     e = limb(shx, shy + 1, po.uf, 4.5, 2, 2, 1); const fa = po.uf + po.ef; e = limb(e[0], e[1], fa, 4, 2, 1); dab(e[0], e[1], 2, 5);
     if (st.gun) { const g2 = limb(e[0], e[1], fa, 3.5, 2, 13); P(g2[0], g2[1], 10); P(e[0] - Math.cos(fa) * 1.5, e[1] + Math.sin(fa) * 1.5, 13); }
+    if (st.carry) { rect(e[0] - 1, e[1] - 6, e[0] + 5, e[1] + 1, 5); rect(e[0], e[1] - 7, e[0] + 4, e[1] - 7, 13); rect(e[0] + 2, e[1] - 4, e[0] + 5, e[1] - 2, 10); P(e[0] + 5, e[1] - 4, 12); rect(e[0] - 1, e[1] + 1, e[0] + 5, e[1] + 1, 4); }   // 外したヘルメット
     rot = 0; outline();
   }
-  const HERO = { 1: '#f4f6fc', 2: '#c4cce4', 3: '#8890b4', 4: '#e8305a', 5: '#23232e', 6: '#f6cfa8', 7: '#d89a78', 8: '#9a3cc0', 9: '#e08af4', 10: '#3ef0e0', 11: '#ffb020', 12: '#ffffff', 13: '#4a5278', 14: '#7078a0', 15: '#0c0b18' };
+  const HERO = { 1: '#8e98c8', 2: '#3c3e58', 3: '#22222e', 4: '#e8305a', 5: '#17171f', 6: '#f6cfa8', 7: '#d89a78', 8: '#9a3cc0', 9: '#e08af4', 10: '#3ef0e0', 11: '#ffb020', 12: '#ffffff', 13: '#5c6088', 14: '#2a2a3c', 15: '#0c0b18', 16: '#1a8a9a' };
   const CHASER = { 1: '#7a70a0', 2: '#4c4270', 3: '#2e2848', 4: '#ff3a4a', 5: '#14121c', 12: '#ffffff', 13: '#14121c', 14: '#2a2444', 15: '#0c0b18' };
   const CLIENT = { 1: '#e0c8a0', 2: '#b8a078', 3: '#8a7250', 4: '#c06a5a', 5: '#3a3040', 6: '#f6cfa8', 7: '#d89a78', 8: '#3a3040', 12: '#ffffff', 13: '#3a3040', 14: '#6a5840', 15: '#0c0b18' };
   const run = (ph, amp = 0.9) => { const s1 = Math.sin(ph), c1 = Math.cos(ph); return { tf: s1 * amp, bf: 0.2 + Math.max(0, c1) * 1.1, tb: -s1 * amp, bb: 0.2 + Math.max(0, -c1) * 1.1, uf: -s1 * 0.8, ef: 1.0, ub: s1 * 0.8, eb: 1.0, lean: 0.16, drop: Math.abs(c1) > 0.7 ? 1 : 0, tail: 1, tailUp: 0.25 }; };
@@ -81,8 +88,10 @@
     else if (o.air) po = o.vy < 0 ? { lean: 0.06, tf: 1.1, bf: 1.5, tb: -0.1, bb: 0.6, uf: 2.5, ef: 0.2, ub: -0.9, eb: 0.4, tail: 0.5, tailUp: 0.9 } : { lean: 0.02, tf: 0.5, bf: 0.7, tb: -0.5, bb: 0.5, uf: 2.0, ef: 0.5, ub: -1.9, eb: -0.3, tail: 0.4, tailUp: -0.9 };
     else if (o.run) po = run(o.x * 0.17);
     else { const d = Math.sin(clock * 2.6) > 0.3 ? 1 : 0; po = { tf: 0.14 + d * 0.12, bf: 0.14 + d * 0.3, tb: -0.2 - d * 0.1, bb: 0.1 + d * 0.3, uf: 0.2, ef: 0.5, ub: -0.25, eb: 0.3, drop: d, tail: 0.3, tailUp: 1 }; }
+    if (o.reach) { po.uf = 2.7; po.ef = 0.9; po.ub = 2.4; po.eb = 1.0; }
+    if (o.bare) { po.uf = 0.5; po.ef = 1.3; po.tail = 1.05; po.tailUp = 0.12; }
     if (o.shoot && !o.dash) { po.uf = o.up ? 3.0 : 1.5; po.ef = 0.1; po.ub = o.up ? 0.4 : 1.0; po.eb = 0.9; }
-    puppet(po, { female: true, bag: true, gun: true }, clock); blit(g, X, Y, face < 0, HERO, false, k);
+    puppet(po, { female: true, bag: true, gun: !o.bare && !o.reach, tail: true, fullface: !o.bare, carry: o.bare }, clock); blit(g, X, Y, face < 0, HERO, false, k);
   }
   function chaser(g, X, Y, dir, x, flash, clock) { const po = run(x * 0.2, 0.8); po.uf = 1.3; po.ef = 0.2; po.lean = 0.25; puppet(po, { helmet: true }, clock); blit(g, X, Y, dir < 0, CHASER, flash); }
   function client(g, X, Y, clock) {
@@ -117,5 +126,24 @@
     const e = limb(10, t + 20, aim ? 1.9 : 1.0, 7, 3, 2, 1), ca = aim ? 1.9 : 1.0; limb(e[0], e[1], ca + 0.7, 4, 1, 1); limb(e[0], e[1], ca - 0.7, 4, 1, 1); dab(e[0], e[1], 3, 3);  // 情報をつかむ腕
     outline(); blit(g, x + 18, y + 34, b.dir < 0, aim && Math.floor(clock * 14) & 1 ? HOT : MECH, b.fl > 0);
   }
-  window.Sprites = { hero, chaser, client, drone, turret, jammer, boss };
+  // 素顔の大きな絵。48×56 ドット。髪は風で流れる。
+  function face(g, X, Y, clock) {
+    const Hd = '#5a1c80', Hm = '#9a3cc0', Hl = '#e08af4', S1 = '#fbdcbc', S2 = '#f0bc94', S3 = '#c88a6c', K = '#0c0b18';
+    for (let y = 0; y < 56; y++) for (let x = 0; x < 48; x++) {
+      let c = null;
+      const flow = 15 + (x - 28) * 0.3 + Math.sin(x * 0.35 - clock * 7) * (x - 26) * 0.12;
+      if (x > 26 && y > flow && y < flow + 17 - (x - 26) * 0.45) c = (Math.floor(y - flow + x * 0.5) % 5 === 0) ? Hl : (y - flow > 11 ? Hd : Hm);          // 流れる髪
+      if (((x - 22) / 15) ** 2 + ((y - 19) / 16) ** 2 < 1) c = (x + y * 2) % 9 === 0 ? Hl : x > 28 ? Hd : Hm;                                           // 後ろ髪
+      if (y >= 38 && y < 47 && x >= 17 && x <= 26) c = x > 23 ? S3 : S2;                                                                              // 首
+      if (y >= 44) { const w = 8 + (y - 44) * 2.4; if (Math.abs(x - 22) < w) { c = '#22222e'; if (Math.abs(x - 22) > w - 2) c = '#5c6088'; if (Math.abs(x - 22) < 6 && y < 50) c = y < 46 ? '#5c6088' : '#17171f'; if (x === 22 && y > 46) c = '#8e98c8'; if (x === 14 || x === 15) c = '#e8305a'; } }
+      const rx = y < 28 ? 10 : 10 - (y - 28) * 0.62; if (y >= 11 && y < 40 && Math.abs(x - 21) < rx && ((y - 24) / 15) ** 2 < 1) c = x > 26 ? S2 : S1;   // 顔
+      if (c && c[1] === 'f' && y > 35 && Math.abs(x - 21) > rx - 1.5) c = S3;
+      if (y < 18 + Math.sin(x * 0.7) * 2.5 - (x < 16 ? 0 : (x - 16) * 0.25) && ((x - 21) / 11) ** 2 + ((y - 20) / 11) ** 2 < 1) c = (x * 3 + y) % 7 === 0 ? Hl : Hm;   // 前髪
+      if (c) { g.fillStyle = c; g.fillRect(X + x, Y + y, 1, 1); }
+    }
+    const R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(X + x, Y + y, w, h); };
+    for (const ex of [13, 23]) { R(ex, 23, 6, 1, K); R(ex - 1, 24, 1, 1, K); R(ex, 24, 6, 3, '#ffffff'); R(ex + 2, 24, 3, 3, '#3a8ad0'); R(ex + 3, 25, 1, 2, K); R(ex + 2, 24, 1, 1, '#ffffff'); R(ex, 27, 5, 1, S3); R(ex, 20, 6, 1, Hd); }
+    R(19, 29, 1, 3, S2); R(19, 32, 2, 1, S3); R(17, 35, 6, 1, '#d8506a'); R(18, 36, 4, 1, '#b83a58'); R(16, 34, 1, 1, S3); R(23, 34, 1, 1, S3); R(11, 29, 2, 1, '#f4a8a0'); R(27, 29, 2, 1, '#f4a8a0');
+  }
+  window.Sprites = { face, hero, chaser, client, drone, turret, jammer, boss };
 }
