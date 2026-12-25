@@ -80,7 +80,7 @@
   const CHASER = { 1: '#7a70a0', 2: '#4c4270', 3: '#2e2848', 4: '#ff3a4a', 5: '#14121c', 12: '#ffffff', 13: '#14121c', 14: '#2a2444', 15: '#0c0b18' };
   const CLIENT = { 1: '#e0c8a0', 2: '#b8a078', 3: '#8a7250', 4: '#c06a5a', 5: '#3a3040', 6: '#f6cfa8', 7: '#d89a78', 8: '#3a3040', 12: '#ffffff', 13: '#3a3040', 14: '#6a5840', 15: '#0c0b18' };
   const run = (ph, amp = 0.9) => { const s1 = Math.sin(ph), c1 = Math.cos(ph); return { tf: s1 * amp, bf: 0.2 + Math.max(0, c1) * 1.1, tb: -s1 * amp, bb: 0.2 + Math.max(0, -c1) * 1.1, uf: -s1 * 0.8, ef: 1.0, ub: s1 * 0.8, eb: 1.0, lean: 0.16, drop: Math.abs(c1) > 0.7 ? 1 : 0, tail: 1, tailUp: 0.25 }; };
-  function hero(g, X, Y, face, o, clock, k = 1) {
+  let hero = function (g, X, Y, face, o, clock, k = 1) {
     let po;
     if (o.dash) po = { rot: -1.2, drop: 8, tf: 0.3, bf: 0.1, tb: -0.15, bb: 0.6, uf: 0.9, ef: 0.4, ub: -0.4, eb: 0.3, tail: 0.2, tailUp: -0.9 };
     else if (o.hurt) po = { lean: -0.25, tf: 0.5, bf: 0.2, tb: -0.4, bb: 0.6, uf: -0.9, ef: -0.4, ub: -1.5, eb: -0.2, tail: -0.6, tailUp: 0.6 };
@@ -93,8 +93,8 @@
     if (o.shoot && !o.dash) { po.uf = o.up ? 3.0 : 1.5; po.ef = 0.1; po.ub = o.up ? 0.4 : 1.0; po.eb = 0.9; }
     puppet(po, { female: true, bag: true, gun: !o.bare && !o.reach, tail: true, fullface: !o.bare, carry: o.bare }, clock); blit(g, X, Y, face < 0, HERO, false, k);
   }
-  function chaser(g, X, Y, dir, x, flash, clock) { const po = run(x * 0.2, 0.8); po.uf = 1.3; po.ef = 0.2; po.lean = 0.25; puppet(po, { helmet: true }, clock); blit(g, X, Y, dir < 0, CHASER, flash); }
-  function client(g, X, Y, clock) {
+  let chaser = function (g, X, Y, dir, x, flash, clock) { const po = run(x * 0.2, 0.8); po.uf = 1.3; po.ef = 0.2; po.lean = 0.25; puppet(po, { helmet: true }, clock); blit(g, X, Y, dir < 0, CHASER, flash); }
+  let client = function (g, X, Y, clock) {
     puppet({ tf: 0.08, bf: 0, tb: -0.08, bb: 0, uf: 1.9, ef: 0.9, ub: -0.1, eb: 0.2 }, { coat: true, hat: true }, clock); blit(g, X, Y, false, CLIENT);
     g.fillStyle = '#8a93b8'; g.fillRect(X + 5, Y - 44, 1, 20);
     for (let r = 0; r < 6; r++) { const w = 6 + r * 3; g.fillStyle = r < 2 ? '#e84a7a' : r < 4 ? '#c2306e' : '#8a1e50'; g.fillRect(X + 5 - w, Y - 46 + r, w * 2 + 1, 1); } g.fillStyle = '#0c0b18'; g.fillRect(X - 16, Y - 40, 43, 1);
@@ -110,11 +110,11 @@
     '....kkkkkk....', '...kaaaaaak...', '..kabbbbbbck..', '.kabbkkkkbbck.', '.kabkrrwrkbck.', '.kabkrrrrkbck.', '.kcbbkkkkbcck.', '..kccccccckk..', '..kkabbbbckk..', '.kaabbbbbbcck.', '.kabbcbbcbbck.', 'kabbbbbbbbbbck', 'kbbdbbbddbbbdk', 'kkkkkkkkkkkkkk']);
   const JAMMER = art([
     '......kk......', '.....kwmk.....', '..k..kmnk..k..', '.kpk.kmnk.kpk.', 'kpnmkkmnkknnpk', '.kmnnmnnnnnpk.', 'kmnnwwwnnnnnpk', 'kmnwwwwnnnnnpk', 'kmnnwwnnnnnppk', '.kmnnnnnnnppk.', 'kpnnkknpkknppk', '.kpk.knpk.kpk.', '..k..knpk..k..', '.....kkkk.....']);
-  function drone(g, x, y, dir, clock, flash) { paint(g, DRONE, x, y, dir > 0, flash); const f = Math.floor(clock * 30) & 1; g.fillStyle = '#e8f4ff'; g.fillRect(x + (f ? -2 : 2), y - 2, f ? 20 : 12, 1); g.fillStyle = '#8a93b8'; g.fillRect(x + 7, y - 1, 2, 1); g.globalAlpha = 0.25; g.fillStyle = '#ff8a3a'; g.fillRect(x + 4, y + 12, 8, 3); g.globalAlpha = 1; }
-  function turret(g, x, y, an, hot, flash) { for (let k = 3; k < 11; k++) { const bx = Math.round(x + 6 + Math.cos(an) * k), by = Math.round(y + 4 + Math.sin(an) * k); g.fillStyle = '#14121c'; g.fillRect(bx - 1, by - 1, 4, 4); } for (let k = 3; k < 11; k++) { const bx = Math.round(x + 6 + Math.cos(an) * k), by = Math.round(y + 4 + Math.sin(an) * k); g.fillStyle = k > 8 ? (hot ? '#ffffff' : '#dfe5f6') : '#98a2c6'; g.fillRect(bx, by, 2, 2); } paint(g, TURRET, x, y, false, flash); }
-  function jammer(g, x, y, clock, flash) { paint(g, JAMMER, x, y + Math.round(Math.sin(clock * 4)), false, flash); }
+  let drone = function (g, x, y, dir, clock, flash) { paint(g, DRONE, x, y, dir > 0, flash); const f = Math.floor(clock * 30) & 1; g.fillStyle = '#e8f4ff'; g.fillRect(x + (f ? -2 : 2), y - 2, f ? 20 : 12, 1); g.fillStyle = '#8a93b8'; g.fillRect(x + 7, y - 1, 2, 1); g.globalAlpha = 0.25; g.fillStyle = '#ff8a3a'; g.fillRect(x + 4, y + 12, 8, 3); g.globalAlpha = 1; }
+  let turret = function (g, x, y, an, hot, flash) { for (let k = 3; k < 11; k++) { const bx = Math.round(x + 6 + Math.cos(an) * k), by = Math.round(y + 4 + Math.sin(an) * k); g.fillStyle = '#14121c'; g.fillRect(bx - 1, by - 1, 4, 4); } for (let k = 3; k < 11; k++) { const bx = Math.round(x + 6 + Math.cos(an) * k), by = Math.round(y + 4 + Math.sin(an) * k); g.fillStyle = k > 8 ? (hot ? '#ffffff' : '#dfe5f6') : '#98a2c6'; g.fillRect(bx, by, 2, 2); } paint(g, TURRET, x, y, false, flash); }
+  let jammer = function (g, x, y, clock, flash) { paint(g, JAMMER, x, y + Math.round(Math.sin(clock * 4)), false, flash); }
   const MECH = { 1: '#dfe5f6', 2: '#98a2c6', 3: '#5a6488', 4: '#343a5c', 5: '#ff3a4a', 6: '#ffffff', 7: '#ffd24a', 8: '#ff8a3a', 9: '#ff6ab0', 15: '#0c0b18' }, HOT = { ...MECH, 2: '#ffb088', 1: '#ffe0c8' };
-  function boss(g, x, y, b, clock) {            // x, y：当たり判定の左上
+  let boss = function (g, x, y, b, clock) {            // x, y：当たり判定の左上
     clear();
     const walk = b.st === 'charge' ? clock * 18 : 0, s1 = Math.sin(walk), aim = b.st === 'aim', jam = b.st === 'jam', bob = b.st === 'charge' ? Math.round(Math.abs(s1)) : aim ? 1 : 0;
     for (const [hx, ph, tone] of [[-8, 3.14, 4], [8, 0, 3]]) { const a = Math.sin(walk + ph) * 0.6; const k = limb(hx, -13 + bob, a + 0.35, 6, 5, tone, tone === 3 ? 2 : 0); const f = limb(k[0], k[1], a - 0.45, 6, 4, tone, tone === 3 ? 2 : 0); rect(f[0] - 3, f[1], f[0] + 5, f[1] + 1, 4); rect(f[0] - 2, f[1] - 1, f[0] + 4, f[1] - 1, tone); }
@@ -133,5 +133,39 @@
     g.drawImage(FACE, 0, 0, 82, 96, X, Y, 82, 96);
     for (let y = 0; y < 96; y++) { const k = Math.min(1, y < 70 ? 1 : (80 - y) / 10); g.drawImage(FACE, 82, y, 62, 1, X + 82 + (k > 0 ? Math.round(Math.sin(y * 0.33 - clock * 5) * 0.8 * k) : 0), Y + y, 62, 1); }
   }
-  window.Sprites = { face, hero, chaser, client, drone, turret, jammer, boss };
+  // 描いてもらった絵（chars.png）。読み込めたら、上の組み立て式の絵の代わりに使う。
+  const SHEET = new Image(); let WHITE = null;
+  SHEET.onload = () => { WHITE = document.createElement('canvas'); WHITE.width = SHEET.width; WHITE.height = SHEET.height; const w = WHITE.getContext('2d'); w.drawImage(SHEET, 0, 0); w.globalCompositeOperation = 'source-in'; w.fillStyle = '#fff'; w.fillRect(0, 0, WHITE.width, WHITE.height); };
+  SHEET.src = 'chars.png';
+  const ready = () => WHITE && window.CHARS;
+  // n のコマを、基準点（足元）が X, Y に来るように描く。
+  function put(g, n, X, Y, flip, flash) {
+    const [sx, sy, w, h, ax, ay] = CHARS[n], im = flash ? WHITE : SHEET;
+    if (!flip) return g.drawImage(im, sx, sy, w, h, X - ax, Y - ay, w, h);
+    g.save(); g.translate(X + 1, Y); g.scale(-1, 1); g.drawImage(im, sx, sy, w, h, -ax, -ay, w, h); g.restore();
+  }
+  const old = { hero, chaser, client, drone, turret, jammer, boss };
+  hero = function (g, X, Y, face, o, clock) {
+    if (!ready()) return old.hero(g, X, Y, face, o, clock);
+    const n = o.dash ? 'h_slide' : o.hurt ? 'h_hurt' : o.slide ? 'h_wall' : o.air ? (o.vy < 0 ? 'h_rise' : 'h_fall') : o.reach ? 'h_off0' : o.bare ? 'h_off2' : o.shoot && o.up ? 'h_aimup' : o.run ? 'h_run' + (Math.floor(Math.abs(o.x) / 6) % 6) : o.shoot ? 'h_aim' : 'h_stand';
+    put(g, n, X, Y, face < 0);
+  };
+  chaser = function (g, X, Y, dir, x, flash, clock) { if (!ready()) return old.chaser(g, X, Y, dir, x, flash, clock); put(g, 'c_run' + (Math.floor(Math.abs(x) / 7) % 4), X, Y, dir < 0, flash); };
+  client = function (g, X, Y, clock) { if (!ready()) return old.client(g, X, Y, clock); put(g, 'client', X, Y); };
+  drone = function (g, x, y, dir, clock, flash) { if (!ready()) return old.drone(g, x, y, dir, clock, flash); put(g, 'e_drone', x + 8, y + 14, dir < 0, flash); };
+  turret = function (g, x, y, an, hot, flash) {
+    if (!ready()) return old.turret(g, x, y, an, hot, flash);
+    const left = Math.cos(an) < 0; put(g, 'e_turret', x + 7, y + 14, left, flash);
+    if (hot) { g.fillStyle = '#ffffff'; g.fillRect(x + (left ? -7 : 18), y + 5, 3, 3); g.fillStyle = '#ff3a4a'; g.fillRect(x + (left ? -8 : 17), y + 6, 5, 1); }
+  };
+  jammer = function (g, x, y, clock, flash) { if (!ready()) return old.jammer(g, x, y, clock, flash); put(g, 'e_jammer', x + 7, y + 15 + Math.round(Math.sin(clock * 4)), false, flash); };
+  boss = function (g, x, y, b, clock) {
+    if (!ready()) return old.boss(g, x, y, b, clock);
+    put(g, b.st === 'aim' ? 'b_2' : b.st === 'charge' && Math.floor(clock * 8) & 1 ? 'b_1' : 'b_0', x + 18, y + 34, b.dir < 0, b.fl > 0);
+  };
+  const pic = src => { const im = new Image(); im.src = src; return im; };
+  const PICS = { title: pic('title.png'), clear: pic('clear.png'), cutin: pic('cutin.png') };
+  // 1枚絵を描く。まだ読み込めていなければ false を返す。
+  function picture(g, n, x, y) { const im = PICS[n]; if (!im.complete || !im.naturalWidth) return false; g.drawImage(im, x, y); return true; }
+  window.Sprites = { face, picture, hero: (...a) => hero(...a), chaser: (...a) => chaser(...a), client: (...a) => client(...a), drone: (...a) => drone(...a), turret: (...a) => turret(...a), jammer: (...a) => jammer(...a), boss: (...a) => boss(...a) };
 }

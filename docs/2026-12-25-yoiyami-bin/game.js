@@ -64,7 +64,7 @@
   });
 
   // ---- 状態 ----
-  let bot = null, scene = null, s = Sim.create(), mode = 'title', clock = 0, cam = { x: 0, y: 0 }, parts = [], ghosts = [], shake = 0, cardT = 0, toastT = 0, song = '', jamT = 0;
+  let bot = null, scene = null, intro = null, endT = 0, s = Sim.create(), mode = 'title', clock = 0, cam = { x: 0, y: 0 }, parts = [], ghosts = [], shake = 0, cardT = 0, toastT = 0, song = '', jamT = 0;
   const keys = {}, pad = {}, mouse = {}, tap = {};
   const load = k => { try { return JSON.parse(localStorage.getItem('yoiyami-bin.' + k)); } catch (e) { return null; } };
   const store = (k, v) => { try { localStorage.setItem('yoiyami-bin.' + k, JSON.stringify(v)); } catch (e) {} };
@@ -77,7 +77,7 @@
   function begin(from) {
     s = Sim.create();
     if (from) { Object.assign(s, { area: from.area, got: from.got, data: from.data, t: from.t, hits: from.hits, deaths: from.deaths, bossDead: from.bossDead, st: { ...from.st }, ab: { ...from.ab } }); Object.assign(s.p, { x: from.st.x, y: from.st.y, sx: from.st.x, sy: from.st.y, max: from.max, hp: from.max }); Sim.load(s); }
-    mode = 'play'; scene = null; parts = []; ghosts = []; show(''); Sound.init(); music(); snap(); card(A[s.area].name, LOOK[s.area].en); document.activeElement?.blur();
+    mode = 'play'; scene = null; intro = null; parts = []; ghosts = []; show(''); Sound.init(); music(); snap(); card(A[s.area].name, LOOK[s.area].en); document.activeElement?.blur();
   }
   function keep() { saved = { area: s.area, got: s.got, data: s.data, t: s.t, hits: s.hits, deaths: s.deaths, bossDead: s.bossDead, st: s.st, ab: s.ab, max: s.p.max }; store('save', saved); }
   function title() {
@@ -96,7 +96,7 @@
       else if (k === 'save') { Sound.fx('save'); keep(); toast('公衆端末に記録しました'); }
       else if (k === 'area') { Sound.fx('door'); snap(); card(A[s.area].name, LOOK[s.area].en); }
       else if (k === 'back') { snap(); toast('公衆端末からやり直します　情報 −10%'); }
-      else if (k === 'boss') { Sound.fx('alarm'); card('回収機', 'RETRIEVER'); }
+      else if (k === 'boss') { Sound.fx('alarm'); card('回収機', 'RETRIEVER'); if (!bot) intro = { t: 0 }; }
       else if (k === 'steal') { Sound.fx('steal'); toast('情報を抜き取られました　−4%'); }
       else if (k === 'hurt') { Sound.fx('hurt'); shake = 10; burst(px, py, 8, '#ff5a5a', 1.5); }
       else if (k === 'die') burst(px, py, 30, '#e8f4ff', 3);
@@ -112,7 +112,7 @@
     if (!best || order.indexOf(rank) > order.indexOf(best.rank) || rank === best.rank && (data > best.data || data === best.data && s.t < best.t)) { best = { rank, data, t: s.t }; store('best', best); }
     saved = null; try { localStorage.removeItem('yoiyami-bin.save'); } catch (e) {}
     $('clear').querySelector('dl').innerHTML = `<dt>評価</dt><dd>${rank}</dd><dt>届いた情報</dt><dd>${data}%</dd><dt>かかった時間</dt><dd>${mmss(s.t)}</dd><dt>やり直した回数</dt><dd>${s.deaths}回</dd>`;
-    show('clear');
+    endT = bot ? 0 : 2.6; show(endT ? '' : 'clear');                 // 届けた場面の絵を少し見せてから、結果を出す
   }
   function input() {
     const on = k => keys[k] || tap[k];                             // 1フレームより短く押したキーも拾う
@@ -121,7 +121,9 @@
   }
   function tick() {
     clock += Sim.DT; if (cardT > 0 && (cardT -= Sim.DT) <= 0) $('card').textContent = ''; if (toastT > 0 && (toastT -= Sim.DT) <= 0) $('toast').textContent = '';
-    if (mode === 'play') {
+    if (mode === 'clear' && endT > 0 && (endT -= Sim.DT) <= 0) show('clear');
+    if (mode === 'play' && intro) { input(); intro.t += Sim.DT; if (intro.t > 2) intro = null; }           // 回収機が出たときは、少し止めて大写しを見せる
+    else if (mode === 'play') {
       if (scene) { input(); scene.t += Sim.DT; if (scene.t > 6) { scene = null; toast('出口が開きました'); } }   // 回収機を倒した直後は、操作を止めて素顔を見せる
       Sim.step(s, scene ? {} : bot ? bot(s) : input()); events(); music(); if (s.over && mode === 'play') { mode = 'over'; $('again').hidden = !saved; show('over'); } }
     for (const q of parts) { q.x += q.vx; q.y += q.vy; q.vy += 0.08; q.l--; } parts = parts.filter(q => q.l > 0);
@@ -137,6 +139,10 @@
   const R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
   function ring(cx, cy, r, c, n = 40) { g.fillStyle = c; for (let k = 0; k < n; k++) { const a = k / n * 6.283 + clock * 0.8; g.fillRect(Math.round(cx + Math.cos(a) * r), Math.round(cy + Math.sin(a) * r), 1, 1); } }
   function draw() {
+    if ((mode === 'title' || mode === 'clear') && Sprites.picture(g, mode, 0, 0)) {
+      g.fillStyle = '#b8d0ff'; g.globalAlpha = 0.35; for (let k = 0; k < 40; k++) g.fillRect(Math.floor(rnd(k) * W), Math.floor((rnd(k + 50) * H + (calm ? 0 : clock) * (300 + rnd(k + 5) * 160)) % H), 1, 5); g.globalAlpha = 1;
+      $('info').textContent = ''; return;
+    }
     const i = s.area, a = A[i], L = LOOK[i], art = ART[i], p = s.p;
     const sx = shake > 0 && !calm ? Math.round((rnd(clock * 99) - 0.5) * 4) : 0, cx = Math.round(cam.x) + sx, cy = Math.round(cam.y), maxY = a.h * T - H;
     g.drawImage(art.sky, 0, 0);
@@ -156,7 +162,7 @@
       else if (e.id !== undefined) { if (s.got >> e.id & 1) continue; const b = Math.round(Math.sin(clock * 3 + e.c) * 2), tank = e.k === 'T', col = tank ? '#ff6a8a' : '#ffe04a'; g.globalAlpha = 0.25; R(x + 1, y - 1 + b, 14, 14, col); g.globalAlpha = 1; R(x + 3, y + 1 + b, 10, 10, '#14121c'); R(x + 4, y + 2 + b, 8, 8, col);
         g.fillStyle = '#14121c'; const q = (dx, dy, w, h) => g.fillRect(x + 4 + dx, y + 2 + b + dy, w, h);
         if (tank) { q(3, 1, 2, 6); q(1, 3, 6, 2); } else if (e.k === 'D') { q(1, 2, 2, 1); q(2, 3, 2, 2); q(1, 5, 2, 1); q(4, 2, 2, 1); q(5, 3, 2, 2); q(4, 5, 2, 1); } else if (e.k === 'K') { q(1, 1, 2, 6); q(5, 4, 2, 1); q(4, 5, 2, 1); q(3, 3, 2, 1); q(4, 2, 2, 1); } else { q(3, 1, 2, 2); q(2, 3, 4, 1); q(1, 5, 2, 2); q(5, 5, 2, 2); } }
-      else if (e.k === 'G') { R(x - 12, y - 30, 2, 46, '#506080'); R(x - 16, y - 33, 10, 3, '#ffe08a'); R(x - 15, y - 30, 8, 1, '#fff6d8'); g.globalAlpha = 0.16; for (let k = 0; k < 6; k++) R(x - 14 - k * 3, y - 29 + k * 8, 10 + k * 6, 8, '#ffe08a'); g.globalAlpha = 1; Sprites.client(g, x + 8, y + T, clock); }
+      else if (e.k === 'G') { g.globalAlpha = 0.16; for (let k = 0; k < 5; k++) R(x - 8 - k * 3, y - 21 + k * 7, 10 + k * 6, 7, '#ffe08a'); g.globalAlpha = 1; Sprites.client(g, x + 8, y + T, clock); }
     }
     // 敵
     for (const e of s.en) {
@@ -187,6 +193,11 @@
         g.fillStyle = L.sky[1]; for (let n = 0; n < 22; n++) { const w = 20 + rnd(n) * 60, x = (rnd(n + 20) * 400 + (calm ? 0 : clock * (180 + n * 20))) % 400 - 80; g.fillRect(Math.round(x), my - 46 + n * 4, w, 1); }
         g.save(); g.beginPath(); g.rect(0, my - h + 1, W, h * 2 - 2); g.clip(); Sprites.face(g, Math.round(56 + Math.max(0, 2.6 - scene.t) * 300), my - 48, calm ? 0 : clock); g.restore();
       }
+    }
+    if (intro) {                                                       // 回収機の大写し
+      const k = Math.min(1, intro.t * 5, (2 - intro.t) * 5), h = Math.round(48 * k), my = 138;
+      g.save(); g.beginPath(); g.rect(0, my - h, W, h * 2); g.clip(); R(0, my - 48, W, 96, '#0c0b18'); Sprites.picture(g, 'cutin', Math.round(Math.max(0, 0.35 - intro.t) * -260 - (calm ? 0 : intro.t * 5)) + 8, my - 48); g.restore();
+      R(0, my - h, W, 1, '#ff3a4a'); R(0, my + h - 1, W, 1, '#ff3a4a');
     }
     g.fillStyle = '#b8d0ff'; g.globalAlpha = 0.4;                      // 雨
     for (let k = 0; k < 46; k++) { const t = calm ? 0 : clock, x = (rnd(k) * 300 + t * (60 + rnd(k + 9) * 30) * -0.3 - cx * 0.6) % 280, y = (rnd(k + 50) * H + t * (300 + rnd(k + 5) * 160)) % H; g.fillRect(Math.round(x < 0 ? x + 280 : x), Math.round(y), 1, 5); }
@@ -246,5 +257,5 @@
   $('stop').onclick = () => { pause(mode === 'play'); $('stop').blur(); };
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(true); });
   label(); title(); requestAnimationFrame(t => { last = t; frame(t); });
-  window.game = { get s() { return s; }, get mode() { return mode; }, get scene() { return scene; }, set bot(f) { bot = f; }, draw, snap, tick };   // 動作確認用
+  window.game = { get s() { return s; }, get mode() { return mode; }, get scene() { return scene; }, get intro() { return intro; }, set bot(f) { bot = f; }, draw, snap, tick };   // 動作確認用
 }
