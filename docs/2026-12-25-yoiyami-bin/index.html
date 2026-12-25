@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>宵闇便</title>
+<meta name="claude:search" content="宵闇便 (Yoiyami-bin, night delivery): a 16-bit-console-style side-view exploration action game. A messenger carries data across four districts of a rainy neon city to a client, finding dash, wall-kick and air-jump gear that opens new routes, while jammer drones erode the data. Keyboard, mouse or touch.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Shippori+Mincho:wght@600&display=swap">
+<style>
+:root{color-scheme:dark;--shell:#0c0b18;--ink:#262447;--deep:#c2306e;--light:#1d7f92;--key:#2f2c52}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--shell);color:#fff;font:16px/1.5 DotGothic16,"MS Gothic","Osaka-Mono",monospace;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+main{height:100%;display:grid;grid-template-rows:auto 1fr;justify-items:center;--w:min(100vw,(100dvh - 60px)*8/7,1024px)}
+#screen{position:relative;width:var(--w);aspect-ratio:8/7;background:#000;overflow:hidden;box-shadow:0 0 0 8px var(--ink)}
+#c{width:100%;height:100%;display:block;image-rendering:pixelated}
+#pad{width:var(--w);padding:14px 8px 8px;display:flex;justify-content:space-between;align-items:start;gap:6px}
+#pad .sys{display:flex;gap:8px}
+button{font:inherit;cursor:pointer;min-height:44px;border:0;background:var(--key);color:#fff;padding:0 14px;touch-action:none}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.big,.grp{display:none}
+.panel{position:absolute;inset:0;display:grid;align-content:end;justify-items:center;gap:10px;padding:5%;text-align:center;text-shadow:2px 2px 0 #0c0b18}
+.panel[hidden],button[hidden]{display:none}
+h1,h2{margin:0;font-weight:400;line-height:1.05}h1{font:600 clamp(44px,calc(var(--w)*.15),120px)/1.1 'Shippori Mincho',serif;letter-spacing:.2em;text-indent:.2em}h2{font-size:clamp(26px,calc(var(--w)*.065),48px)}p{margin:0}
+h1 small{display:block;font:400 max(14px,.2em)/1.8 DotGothic16,monospace;color:#8fe9f2;letter-spacing:.12em;text-indent:.12em}
+#title{align-content:space-between}
+#title .foot,.solid{background:rgba(12,11,24,.78)}
+#title .foot{display:grid;gap:10px;justify-items:center;padding:12px 16px;width:100%}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.go,.alt{font-size:20px;min-width:160px;min-height:50px}.go{background:var(--deep)}
+dl{margin:0;display:grid;grid-template-columns:auto auto;gap:0 20px}dt{text-align:left}dd{margin:0;text-align:right}
+#over,#pause,#clear{align-content:center}
+#card{position:absolute;inset:24% 0 auto;text-align:center;text-shadow:2px 2px 0 #0c0b18;font-size:clamp(14px,calc(var(--w)*.03),22px);line-height:1.4;pointer-events:none;padding:0 6%}
+#card b{display:block;font:600 clamp(30px,calc(var(--w)*.075),60px)/1.2 'Shippori Mincho',serif;letter-spacing:.18em;text-indent:.18em}#card i{font-style:normal;font-size:max(13px,.8em);letter-spacing:.2em;color:#8fe9f2}
+#card.item b{font:400 clamp(22px,calc(var(--w)*.05),38px)/1.3 DotGothic16,monospace;letter-spacing:.05em;text-indent:0;color:#ffe04a}
+#toast{position:absolute;inset:auto 0 7%;text-align:center;text-shadow:2px 2px 0 #0c0b18;font-size:clamp(14px,calc(var(--w)*.03),22px);pointer-events:none}
+#hud{position:absolute;inset:2% 3% auto;text-align:right;text-shadow:2px 2px 0 #0c0b18;font-size:clamp(14px,calc(var(--w)*.032),24px);line-height:1.2;pointer-events:none}
+#hud .jam{color:#ff6ab0}
+.keys{font-size:clamp(14px,calc(var(--w)*.024),18px)}
+@media(max-aspect-ratio:9/10){
+  .grp{display:flex;gap:6px}
+  .big{display:grid;place-items:center;width:66px;height:66px;border-radius:50%;background:var(--deep);font-size:14px;line-height:1.2;padding:0}
+  .big.m{background:var(--key);font-size:24px}.big.b{background:var(--light)}
+  #pad{flex-wrap:wrap;gap:12px 6px}#pad .sys{width:100%;justify-content:center}
+  .keys.pc{display:none}
+}
+@media(min-aspect-ratio:9/10){.keys.sp{display:none}}
+</style>
+</head>
+<body>
+<main>
+  <div id="screen">
+    <canvas id="c" width="256" height="224" role="img" aria-label="街を横から見たゲーム画面"></canvas>
+    <div id="hud"><span id="info"></span></div>
+    <div id="card" aria-live="polite"></div>
+    <div id="toast" aria-live="polite"></div>
+    <section class="panel" id="title">
+      <h1>宵闇便<small>情報を依頼人のいる赤神まで運ぶ</small></h1>
+      <div class="foot">
+        <p class="keys pc">移動：← →　ジャンプ：Z か スペース<br>ショット：X か左クリック（↑ を押すと上へ撃つ）<br>ダッシュ：C か右クリック（装備を拾うと使えます）</p>
+        <p class="keys sp">下のボタンで操作します<br>ダッシュは、装備を拾うと使えます</p>
+        <p class="keys">妨害機に近づくと、運んでいる情報が減ります</p>
+        <div class="row"><button class="go" id="start" type="button">はじめから</button><button class="alt" id="cont" type="button" hidden>つづきから</button></div>
+        <p class="keys" id="best"></p>
+      </div>
+    </section>
+    <section class="panel solid" id="over" hidden><h2>情報が失われました</h2><p>情報の残りが0%になりました</p><div class="row"><button class="go" id="again" type="button">記録から続ける</button><button class="alt" id="restart" type="button">はじめから</button></div></section>
+    <section class="panel solid" id="clear" hidden><h2>情報を届けました</h2><dl></dl><button class="go" id="home" type="button">タイトルへ</button></section>
+    <section class="panel solid" id="pause" hidden><h2>一時停止中</h2><button class="go" id="resume" type="button">再開</button></section>
+  </div>
+  <div id="pad">
+    <div class="grp"><button class="big m" id="bL" type="button" aria-label="左へ">◀</button><button class="big m" id="bR" type="button" aria-label="右へ">▶</button></div>
+    <div class="grp"><button class="big b" id="bDash" type="button">ダッシュ</button><button class="big" id="bShoot" type="button">ショット</button><button class="big" id="bJump" type="button">ジャンプ</button></div>
+    <div class="sys"><button id="mute" type="button">音 オン</button><button id="stop" type="button">一時停止</button></div>
+  </div>
+</main>
+<script src="sim.js"></script>
+<script src="sound.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
