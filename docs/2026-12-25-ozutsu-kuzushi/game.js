@@ -19,7 +19,7 @@
   // 面の前の口上。who：'g' は城主、'p' は砲手。
   const BOSS = '城主　鬼瓦玄蕃', ME = '砲手';
   const TALK = [
-    [['g', '松城を攻めるとは、身の程知らずよ。'], ['g', '浜の砦から本丸まで、守りは八つ。大筒ひとつで抜けるものか。'], ['p', '弾には限りがある。だが、どんな積み方にも弱みはある。'], ['g', 'ならば崩してみせい！']],
+    [['g', '松城を攻めるとは、身の程知らずよ。'], ['g', '浜の砦から本丸まで、守りは八つ。どの守りにも、わしの大だるまを据えてある。'], ['g', '守りの八割を崩し、だるまも落とさねば、先へは進めぬぞ。'], ['p', '残りの二割は、捨て置いてよいのですな。'], ['g', 'ならば崩してみせい！']],
     [['g', '浜の砦は小手調べ。竹林の砦は、石垣の上に組んである。']],
     [['g', '峠の関は横に長いぞ。弾が足りるかな。']],
     [['g', 'ここが大手門じゃ。鉄で固めた。帰るなら今のうちよ。'], ['p', '重いものほど、足もとを抜けばよく落ちる。']],
@@ -122,7 +122,7 @@
   // ---- 状態 ----
   let s = Sim.create(0), mode = 'title', stage = 0, total = 0, retries = 0, shots = 0, clock = 0, bot = null, best = load('best'), intro = 0, endT = 0;
   const aim = { x: 0, y: 3 }; let firing = false, tapFire = 0, recoil = 0, shake = 0, flash = 0, parts = [], booms = [], trail = [], cardT = 0, lastFx = {}, freeze = 0, white = 0, pops = [], combo = null, hover = '';
-  const recs = load('rec') || [], NAME = { w: '木・軽い', s: '石垣・重い', i: '鉄・とても重い', k: '水瓶・当たると割れる', b: '火薬箱・爆発する', D: 'だるま・2,000点' }, touch = matchMedia('(pointer: coarse)').matches;
+  const recs = load('rec') || [], NAME = { w: '木・軽い', s: '石垣・重い', i: '鉄・とても重い', k: '水瓶・当たると割れる', b: '火薬箱・爆発する', D: 'だるま・必ず落とす' }, touch = matchMedia('(pointer: coarse)').matches;
   const keys = {};
   function show(id) { for (const k of ['title', 'result', 'fail', 'end', 'pause', 'talk']) $(k).hidden = k !== id; }
   let talkQ = [], talkN = 0, seen = -1;
@@ -170,7 +170,7 @@
     if (s.phase === 'clear') {
       const par = ST[stage].par, rk = stageRank(s.shots, par), old = recs[stage];
       recs[stage] = { shots: old ? Math.min(old.shots, s.shots) : s.shots, score: old ? Math.max(old.score, s.score) : s.score }; store('rec', recs);
-      const rows = `<dt>${ST[stage].name}の評価</dt><dd>${rk}</dd><dt>撃った弾（目標 ${par}発）</dt><dd>${s.shots}発</dd><dt>落とした点</dt><dd>${s.score - s.bonus}点</dd><dt>残った弾　${s.ballsLeft}発</dt><dd>${s.bonus}点</dd><dt>この面の記録</dt><dd>最少 ${recs[stage].shots}発　最高 ${recs[stage].score}点</dd>`;
+      const rows = `<dt>${ST[stage].name}の評価</dt><dd>${rk}</dd><dt>撃った弾（目標 ${par}発）</dt><dd>${s.shots}発</dd><dt>落とした点</dt><dd>${s.score - s.bonus}点</dd><dt>残った弾　${s.ballsLeft}発</dt><dd>${s.ballsLeft * 300}点</dd>${s.perfect ? '<dt>全崩し</dt><dd>1500点</dd>' : ''}<dt>この面の記録</dt><dd>最少 ${recs[stage].shots}発　最高 ${recs[stage].score}点</dd>`;
       total += s.score;
       if (stage === ST.length - 1) {
         const clean = retries === 0; if (clean) total += 1000;
@@ -178,7 +178,7 @@
         if (!best || total > best.score) { best = { score: total, rank }; store('best', best); }
         $('end').querySelector('dl').innerHTML = `<dt>${ST[stage].name}の評価</dt><dd>${rk}（${s.shots}発）</dd><dt>やり直し</dt><dd>${clean ? 'なし　+1000点' : `${retries}回`}</dd><dt>合計</dt><dd>${total}点</dd><dt>全体の評価</dt><dd>${rank}</dd>`; $('lastline').textContent = `${BOSS}「${LAST}」`; show('end');
       } else { mode = 'result'; $('result').querySelector('dl').innerHTML = rows + `<dt>ここまでの合計</dt><dd>${total}点</dd>`; if (!$('result').querySelector('.note')) $('result').querySelector('dl').insertAdjacentHTML('afterend', NOTE); show('result'); }
-    } else { mode = 'fail'; $('left').textContent = `台にブロックが${s.total - s.off}個残っています`; show('fail'); }
+    } else { mode = 'fail'; $('left').textContent = Sim.left(s) ? `突破まで、あと${Sim.left(s)}個でした` : 'だるまが台に残っています'; show('fail'); }
   }
   function tick() {
     clock += Sim.DT; if (cardT > 0 && (cardT -= Sim.DT) <= 0) $('card').textContent = '';
@@ -207,7 +207,7 @@
     for (const t of S.tables) R3.shadow(t.x + 0.25, t.z - 0.1, t.hx + 0.1, t.hz + 0.25, L.ground);
     lantern(-3.5); lantern(3.5);
     for (const t of S.tables) { R3.box([t.x, 0.08, t.z], R3.ID, [0.55, 0.08, 0.42], T.rock); R3.box([t.x, (t.y - 0.24) / 2 + 0.08, t.z], R3.ID, [0.2, (t.y - 0.24) / 2 - 0.08, 0.2], T.dark); R3.box([t.x, t.y - 0.12, t.z], R3.ID, [t.hx, 0.12, t.hz], T.lacquer, true); }
-    const blink = mode === 'play' && s.total - s.off <= 3 && !calm && Math.floor(clock * 4) % 2 === 0;        // 残り3個からは、光らせて場所を示す
+    const blink = mode === 'play' && s.phase === 'play' && Sim.left(s) === 0 && Sim.daruma(s) > 0 && !calm && Math.floor(clock * 4) % 2 === 0;        // 8割を落としたあとは、残っただるまを光らせる
     for (const e of s.blocks) if (!e.gone) {
       const p = e.b.position, q = e.b.quaternion, P = [p.x, p.y, p.z];
       if (e.t === 'k') {                                                                  // 水瓶
@@ -217,7 +217,7 @@
       for (const a of e.parts) {
         const m = Math.min(...a.h), long = Math.max(...a.h) > m * 1.4, big = m > Sim.U * 0.6;
         const tex = e.t === 'D' ? { side: T.daruma, front: T.face } : e.t === 'b' ? T.powder : e.t === 's' ? T.ishigaki : e.t === 'i' ? T.plate : long && a.h[1] === m ? T.plank : T.wood;
-        R3.box(P, q, a.h, tex, e.t !== 'D' && (long || (big && e.t !== 'w')), blink && !e.off, a.o);
+        R3.box(P, q, a.h, tex, e.t !== 'D' && (long || (big && e.t !== 'w')), blink && e.t === 'D', a.o);
       }
     }
     for (const h of s.shields) { const p = h.b.position; R3.box([p.x, p.y, p.z], R3.ID, [h.hx, h.hy, 0.08], T.shield); R3.box([p.x, p.y + h.hy + 2, p.z], R3.ID, [0.03, 2, 0.03], T.dark); }
@@ -275,7 +275,7 @@
     }
     if ($('tip').textContent !== hover) $('tip').textContent = hover;
     if (mode === 'title') { $('info').textContent = ''; $('ammo').textContent = ''; }
-    else { $('info').textContent = `${ST[stage].name}　${total + s.score}点`; $('ammo').textContent = `弾 ${s.ballsLeft}　のこり ${s.total - s.off}個`; $('ammo').className = s.ballsLeft <= 3 ? 'low' : ''; }
+    else { $('info').textContent = `${ST[stage].name}　${total + s.score}点`; $('ammo').textContent = `弾 ${s.ballsLeft}　` + (Sim.left(s) ? `あと ${Sim.left(s)}個` : Sim.daruma(s) ? 'あと だるま' : '突破'); $('ammo').className = s.ballsLeft <= 3 ? 'low' : ''; }
   }
 
   // ---- 入力 ----

@@ -13,8 +13,8 @@ function open(s, x, y) {
   }
   return true;
 }
-// 1発ごとに、いちばん点が伸びる狙いを探して求めた手順（面ごとの、狙う点の並び）。
-const PLAN = [[[-0.75,2.5],[0,1.75]],[[0.75,3],[1.75,2.25]],[[0,2.25],[1.5,1.75],[-1.5,1.75],[0.75,1.75],[-0.75,1.75]],[[1.25,3.25],[-0.75,2.25],[-1.5,1.75],[1.5,1.75]],[[-1,3.5],[1.25,2.75],[-1.25,1.75],[0,2.25]],[[1.25,3.25],[-1.5,2.25],[1.75,1.75],[1.25,1.75],[1.5,1.75],[0.75,1.75],[0.5,1.75]],[[0.5,2.25],[-0.75,1.5]],[[0.5,2.75],[0.5,2],[-1,1.75],[-1,1.75],[-1,1.75],[-1,2],[0,1.75],[0.25,2.25],[-0.75,1.75],[-1,1.75]]];
+// 1発ごとに、いちばん点が伸びる狙いを探して求めた手順（面ごとの、狙う点の並び）。null の面は、探しても崩しきれなかったので、上から順に撃つ。
+const PLAN = [[[-0.75,2.5],[0.75,1.75]],[[-0.75,3],[0,1.75]],[[0,2.75],[-0.5,1.75],[0.5,1.75]],[[-0.75,2.25],[0.75,2.5],[1.75,2.25],[-1.75,1.75],[-1.75,1.75]],[[0.5,3.5],[0,2],[-1.25,1.75],[1.25,2.25]],[[1.25,3.25],[-1,2.25],[-0.25,2.25],[-2,1.75]],[[0,2.75],[0.5,2],[-1,1.75]],[[0.5,2.75],[0.75,2.75],[-0.5,2.25],[0.5,2.25],[-1,1.75],[-0.75,1.75],[0,1.75],[-0.5,1.75],[-0.5,1.75],[1,1.75],[0.5,1.75],[1,1.75],[0.5,1.75],[0.5,1.75],[0.75,1.75]]];
 const ready = s => { const L = live(s); if (!L.length || (s.shots && s.t - s.last < 42)) return false; return !(s.shots && L.some(e => e.b.sleepState !== 2 && e.b.velocity.lengthSquared() > 0.6) && s.t - s.last < 150); };
 const live = s => s.blocks.filter(e => !e.off && !e.gone);
 const BOTS = {
@@ -25,9 +25,10 @@ const BOTS = {
   spray: () => { let n = 0; return s => { n++; return { x: Math.sin(n * 12.9898) * 2.4, y: Sim.TY + 0.2 + Math.abs(Math.sin(n * 78.233)) * 3.2, fire: true }; }; },
   // いちばん上のブロックから順に、盾のすき間を見て撃つ。崩れている間は待つ
   // まとめて崩せる場所（土台の水瓶や火薬箱など）を、求めておいた手順どおりに撃つ
-  chain: st => s => { const c = PLAN[st][s.shots]; return c && ready(s) && !Sim.blocked(s, c[0], c[1]) ? { x: c[0], y: c[1], fire: true } : null; },
+  chain: st => !PLAN[st] ? BOTS.skilled() : s => { const c = PLAN[st][s.shots]; return c && ready(s) && !Sim.blocked(s, c[0], c[1]) ? { x: c[0], y: c[1], fire: true } : null; },
+  // いちばん上のブロックから順に、盾のすき間を見て撃つ。崩れている間は待つ
   skilled: () => s => {
-    const L = live(s); if (!L.length || s.t - s.last < 42) return null;
+    const L = live(s); if (!L.length || (s.shots && s.t - s.last < 42)) return null;
     if (L.some(e => e.b.sleepState !== 2 && e.b.velocity.lengthSquared() > 0.6) && s.t - s.last < 150) return null;
     L.sort((a, b) => (b.b.position.y - a.b.position.y) || (a.id - b.id));
     for (const e of L.slice(0, 4)) { const p = e.b.position; if (open(s, p.x, p.y)) return { x: p.x, y: p.y, fire: true }; }
@@ -42,11 +43,11 @@ function play(name, stage, log) {
   return { phase: s.phase, off: s.off, total: s.total, shots: s.shots, left: s.ballsLeft, score: s.score, sec: Math.round(s.t * DT), move, rec, digest: Sim.digest(s) };
 }
 const sum = {};
-for (const name of Object.keys(BOTS)) {
+for (const name of (process.env.ONLY ? [process.env.ONLY] : Object.keys(BOTS))) {
   sum[name] = { clear: 0, score: 0 };
   for (let st = 0; st < Sim.STAGES.length; st++) {
     const r = play(name, st); if (r.phase === 'clear') sum[name].clear++; sum[name].score += r.score;
-    console.log(`${name.padEnd(8)} ${Sim.STAGES[st].name}　${r.phase === 'clear' ? '崩しきった' : r.phase === 'fail' ? '弾切れ' : '続行中'}　落とした数 ${r.off}/${r.total}　撃った数 ${r.shots}　残り ${r.left}　${r.sec}秒　${r.score}点`);
+    console.log(`${name.padEnd(8)} ${Sim.STAGES[st].name}　${r.phase === 'clear' ? '突破' : r.phase === 'fail' ? '弾切れ' : '続行中'}　落とした数 ${r.off}/${r.total}　撃った数 ${r.shots}　残り ${r.left}　${r.sec}秒　${r.score}点`);
     if (name === 'idle') assert(r.off === 0 && r.move < 0.01, '何もしなければ崩れない');
     if (name === 'skilled' || name === 'chain') {                                  // 同じ入力をもう一度流して、同じ結果になるか
       const s = Sim.create(st); for (const i of r.rec) Sim.step(s, i); for (let k = 0; k < 30; k++) Sim.step(s, null);
