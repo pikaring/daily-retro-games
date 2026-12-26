@@ -11,8 +11,8 @@
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--shell);color:#fff;font:16px/1.5 DotGothic16,"MS Gothic","Osaka-Mono",monospace;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-main{height:100%;display:grid;grid-template-rows:auto 1fr;justify-items:center;--w:min(100vw,(100dvh - 60px)*8/7,1024px)}
-#screen{position:relative;width:var(--w);aspect-ratio:8/7;background:#000;overflow:hidden;box-shadow:0 0 0 8px var(--ink)}
+main{height:100%;display:grid;grid-template-rows:auto 1fr;justify-items:center;--w:min(100vw,(100dvh - 60px)*2/3,672px)}
+#screen{position:relative;width:var(--w);aspect-ratio:2/3;background:#000;overflow:hidden;box-shadow:0 0 0 8px var(--ink)}
 #c{width:100%;height:100%;display:block;image-rendering:pixelated}
 #pad{width:var(--w);padding:14px 8px 8px;display:flex;justify-content:space-between;align-items:start;gap:6px}
 #pad .sys{display:flex;gap:8px}
@@ -57,7 +57,7 @@ dl{margin:0;display:grid;grid-template-columns:auto auto;gap:0 20px}dt{text-alig
 <body>
 <main>
   <div id="screen">
-    <canvas id="c" width="256" height="224" role="img" aria-label="大筒の後ろから、ブロックを積んだ台を見たゲーム画面"></canvas>
+    <canvas id="c" width="224" height="336" role="img" aria-label="大筒の後ろの斜め上から、侍の立つ櫓を見たゲーム画面"></canvas>
     <div id="hud"><span id="info"></span><span id="ammo"></span></div>
     <div id="card" aria-live="polite"></div>
     <div id="tip" aria-hidden="true"></div>

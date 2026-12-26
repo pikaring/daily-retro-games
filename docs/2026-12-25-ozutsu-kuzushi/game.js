@@ -1,6 +1,6 @@
 // 大筒くずし：進行、入力、背景、演出。
 {
-  const $ = id => document.getElementById(id), cv = $('c'), W = 256, H = 224, T = R3.TEX, ST = Sim.STAGES;
+  const $ = id => document.getElementById(id), cv = $('c'), W = R3.W, H = R3.H, T = R3.TEX, ST = Sim.STAGES;
   R3.init(cv); const g = R3.ctx; g.imageSmoothingEnabled = false;
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const rnd = n => { const v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
@@ -203,7 +203,7 @@
   const lantern = x => { R3.box([x, 0.12, -1.2], R3.ID, [0.32, 0.12, 0.32], T.rock); R3.box([x, 0.75, -1.2], R3.ID, [0.11, 0.5, 0.11], T.rock); R3.box([x, 1.47, -1.2], R3.ID, [0.26, 0.22, 0.26], T.lamp, false, !!LOOK[stage].glow); R3.box([x, 1.76, -1.2], R3.ID, [0.4, 0.07, 0.4], T.dark); };
   function draw() {
     const L = LOOK[stage], S = ST[stage], k = intro * intro, orbit = mode === 'title' && !calm ? Math.sin(clock * 0.25) * 1.6 : 0;
-    R3.look(2.9 + orbit + Math.sin(k * 2.4) * 3, 5.0 + k * 1.8, 10.6 + k * 4.5, 0.1, 2.2, 0.4);   // 大筒の後ろの、斜め上から見る
+    R3.look(2.6 + orbit + Math.sin(k * 2.4) * 3, 6.2 + k * 1.8, 9.8 + k * 4.5, 0.1, 2.5, 0.4);   // 大筒の後ろの、斜め上から見る
     R3.begin(bgPixels(stage, clock, mode === 'end' || LOOK[stage].party, Math.round(R3.horizon() - HZ)));
     R3.ground(L.ground);
     for (const t of S.tables) R3.shadow(t.x + 0.25, t.z - 0.1, t.hx + 0.1, t.hz + 0.25, L.ground);
@@ -229,7 +229,7 @@
     for (const h of s.shields) { const p = h.b.position; R3.box([p.x, p.y, p.z], R3.ID, [h.hx, h.hy, 0.08], T.shield); R3.box([p.x, p.y + h.hy + 2, p.z], R3.ID, [0.03, 2, 0.03], T.dark); }
     for (const q of s.balls) R3.ball(q.b.position.x, q.b.position.y, q.b.position.z, 0.2);
     if (mode !== 'title') {                                                               // 手前の大筒
-      const P = [2.22, 3.02, 8.11], d = [aim.x - P[0], aim.y + 0.25 - P[1], 0.3 - P[2]], l = Math.hypot(...d), u = d.map(v => v / l), r = recoil * 0.3;
+      const P = [1.94, 3.13, 7.31], d = [aim.x - P[0], aim.y + 0.25 - P[1], 0.3 - P[2]], l = Math.hypot(...d), u = d.map(v => v / l), r = recoil * 0.3;
       const at = t => [P[0] + u[0] * (t - r), P[1] + u[1] * (t - r), P[2] + u[2] * (t - r)];
       R3.box([P[0], P[1] / 2 - 0.2, P[2] + 0.1], R3.ID, [0.16, P[1] / 2 - 0.2, 0.16], T.dark);                 // 大筒を載せたやぐら
       R3.tube(at(-0.3), at(1.2), 0.33, 0.25, T.iron); R3.tube(at(1.2), at(1.5), 0.3, 0.31, T.gold, T.bore);
@@ -260,7 +260,7 @@
       g.font = '10px DotGothic16, monospace'; g.textAlign = 'center'; g.fillStyle = '#1c1420'; for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [1, 1]]) g.fillText(txt, x + dx, y + dy);
       g.fillStyle = q.n >= 4 ? '#ff9a60' : q.n >= 2 ? '#ffe04a' : '#ffffff'; g.fillText(txt, x, y);
     }
-    if (combo) { const txt = `${combo.n}個崩し！`, y = 150 - Math.min(6, (60 - combo.l)); g.font = '14px DotGothic16, monospace'; g.textAlign = 'center'; g.fillStyle = '#1c1420'; for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [1, 1], [2, 2]]) g.fillText(txt, 128 + dx, y + dy); g.fillStyle = combo.n >= 4 ? '#ff9a60' : '#ffe04a'; g.fillText(txt, 128, y); }
+    if (combo) { const txt = `${combo.n}個崩し！`, y = Math.round(H * 0.6) - Math.min(6, (60 - combo.l)); g.font = '14px DotGothic16, monospace'; g.textAlign = 'center'; g.fillStyle = '#1c1420'; for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [1, 1], [2, 2]]) g.fillText(txt, 128 + dx, y + dy); g.fillStyle = combo.n >= 4 ? '#ff9a60' : '#ffe04a'; g.fillText(txt, 128, y); }
     hover = '';
     if (mode === 'play' && intro < 0.25 && s.phase === 'play') {                           // 照準
       const q = R3.proj(aim.x, aim.y, 0.3), x = Math.round(q[0]), y = Math.round(q[1]), stop = Sim.blocked(s, aim.x, aim.y), c = !s.ballsLeft ? '#8a8a98' : stop ? '#ff5040' : '#ffffff', p = Math.floor(clock * 6) & 1;

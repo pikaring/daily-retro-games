@@ -1,6 +1,6 @@
 // 大筒くずし：3Dの描画。256×224 の画面に、奥行きを比べながら1点ずつ塗る。
 {
-  const W = 256, H = 224, F = 310, CX = W / 2, CY = H / 2, NS = 8;
+  const W = 224, H = 336, F = 380, CX = W / 2, CY = H / 2, NS = 8;
   let g, img, buf, zb = new Float32Array(W * H);
   const cam = { p: [0, 2.7, 9.6], t: [0, 2.55, 0], r: [1, 0, 0], u: [0, 1, 0], f: [0, 0, -1] };
   const LIGHT = norm([-0.45, 0.8, 0.5]);
