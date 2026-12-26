@@ -19,14 +19,14 @@
   // 面の前の口上。who：'g' は城主、'p' は砲手。
   const BOSS = '城主　鬼瓦玄蕃', ME = '砲手';
   const TALK = [
-    [['g', '松城を攻めるとは、身の程知らずよ。'], ['g', '浜の砦から本丸まで、守りは八つ。どの守りにも、わしの大だるまを据えてある。'], ['g', '守りの八割を崩し、だるまも落とさねば、先へは進めぬぞ。'], ['p', '残りの二割は、捨て置いてよいのですな。'], ['g', 'ならば崩してみせい！']],
-    [['g', '浜の砦は小手調べ。竹林の砦は、石垣の上に組んである。']],
+    [['g', '松城を攻めるとは、身の程知らずよ。'], ['g', '浜の砦から本丸まで、守りは八つ。どの櫓にも、わしの侍を置いてある。'], ['g', '侍をすべて倒さねば、先へは進めぬぞ。'], ['p', '櫓ごと崩せば、まとめて落ちます。'], ['g', 'ならば崩してみせい！']],
+    [['g', '浜の砦は小手調べ。竹林の砦は、石垣の柱で組んである。']],
     [['g', '峠の関は横に長いぞ。弾が足りるかな。']],
     [['g', 'ここが大手門じゃ。鉄で固めた。帰るなら今のうちよ。'], ['p', '重いものほど、足もとを抜けばよく落ちる。']],
     [['g', '堀の橋を落とされては困る。……いや、落とせるものか。']],
     [['g', '二の丸には盾を出した。弾など、はね返してくれる。']],
     [['g', '火薬蔵には近づくな！　近づくなと言うておる！']],
-    [['g', 'よくぞ本丸まで来た。この大だるまが落ちぬかぎり、松城は落ちぬ。'], ['p', 'では、落とします。'], ['g', 'ぐぬぬ……盾を出せい！']]
+    [['g', 'よくぞ本丸まで来た。ここの侍は十人。柱は鉄じゃ。'], ['p', 'では、足もとから崩します。'], ['g', 'ぐぬぬ……盾を出せい！']]
   ];
   const LAST = '見事……。松城は、そなたのものじゃ。';
 
@@ -122,7 +122,8 @@
   // ---- 状態 ----
   let s = Sim.create(0), mode = 'title', stage = 0, total = 0, retries = 0, shots = 0, clock = 0, bot = null, best = load('best'), intro = 0, endT = 0;
   const aim = { x: 0, y: 3 }; let firing = false, tapFire = 0, recoil = 0, shake = 0, flash = 0, parts = [], booms = [], trail = [], cardT = 0, lastFx = {}, freeze = 0, white = 0, pops = [], combo = null, hover = '';
-  const recs = load('rec') || [], NAME = { w: '木・軽い', s: '石垣・重い', i: '鉄・とても重い', k: '水瓶・当たると割れる', b: '火薬箱・爆発する', D: 'だるま・必ず落とす' }, touch = matchMedia('(pointer: coarse)').matches;
+  const HEAD = { side: T.kabuto, front: T.kao };
+  const recs = load('rec') || [], NAME = { w: '木・軽い', s: '石垣・重い', i: '鉄・とても重い', k: '水瓶・当たると割れる', b: '火薬箱・爆発する', D: 'だるま・2,000点' }, touch = matchMedia('(pointer: coarse)').matches;
   const keys = {};
   function show(id) { for (const k of ['title', 'result', 'fail', 'end', 'pause', 'talk']) $(k).hidden = k !== id; }
   let talkQ = [], talkN = 0, seen = -1;
@@ -151,6 +152,7 @@
       else if (k === 'score') { pops.push({ x: e[2], y: Math.max(0.4, e[3]) + 0.3, z: e[4], pts: e[1], n: e[5], l: 48 }); if (e[5] >= 3) { combo = { n: e[5], l: 60 }; fx('pick', 0, 200); } }
       else if (k === 'boom') { fx('boom', 0, 0); shake = 18; freeze = 4; white = 3; booms.push({ x: e[1], y: e[2], z: e[3], t: 0 }); puff(e[1], e[2], e[3], 44, ['#ffffff', '#ffe060', '#ff8030', '#ff4020', '#603030'], 13, 40); puff(e[1], e[2], e[3], 16, ['#ffffff', '#ffe890', '#90e0ff', '#ff90c0'], 7, 70, 2.5); puff(e[1], e[2] + 0.2, e[3], 14, ['#50464a', '#787078', '#a8a0a8'], 2.5, 80, -0.8); }
       else if (k === 'crack') { freeze = 4; fx('stone', 1, 0); fx('pop', 0, 0); shake = Math.max(shake, 5); puff(e[1], e[2], e[3], 12, ['#96583a', '#c8845a', '#5a3424'], 5, 30); puff(e[1], e[2] + 0.1, e[3], 22, ['#ffffff', '#c8ecff', '#6ab0f0', '#4a8ad0'], 4.5, 36, 9); }
+      else if (k === 'down') { fx('pop', 0, 60); shake = Math.max(shake, 4); puff(e[1], e[2], e[3], 14, ['#ffffff', '#ffe890', '#6a8ae0', '#2c3a7c'], 4.5, 26); }
       else if (k === 'clang') { fx('clang', 0, 120); puff(e[1], e[2], e[3] + 0.2, 8, ['#ffffff', '#ffe890'], 5, 14); shake = Math.max(shake, 3); }
       else if (k === 'clear') { Sound.fx('clear'); }
       else if (k === 'fail') { Sound.fx('fail'); }
@@ -178,7 +180,7 @@
         if (!best || total > best.score) { best = { score: total, rank }; store('best', best); }
         $('end').querySelector('dl').innerHTML = `<dt>${ST[stage].name}の評価</dt><dd>${rk}（${s.shots}発）</dd><dt>やり直し</dt><dd>${clean ? 'なし　+1000点' : `${retries}回`}</dd><dt>合計</dt><dd>${total}点</dd><dt>全体の評価</dt><dd>${rank}</dd>`; $('lastline').textContent = `${BOSS}「${LAST}」`; show('end');
       } else { mode = 'result'; $('result').querySelector('dl').innerHTML = rows + `<dt>ここまでの合計</dt><dd>${total}点</dd>`; if (!$('result').querySelector('.note')) $('result').querySelector('dl').insertAdjacentHTML('afterend', NOTE); show('result'); }
-    } else { mode = 'fail'; $('left').textContent = Sim.left(s) ? `突破まで、あと${Sim.left(s)}個でした` : 'だるまが台に残っています'; show('fail'); }
+    } else { mode = 'fail'; $('left').textContent = `侍が${Sim.left(s)}人残っています`; show('fail'); }
   }
   function tick() {
     clock += Sim.DT; if (cardT > 0 && (cardT -= Sim.DT) <= 0) $('card').textContent = '';
@@ -201,13 +203,12 @@
   const lantern = x => { R3.box([x, 0.12, -1.2], R3.ID, [0.32, 0.12, 0.32], T.rock); R3.box([x, 0.75, -1.2], R3.ID, [0.11, 0.5, 0.11], T.rock); R3.box([x, 1.47, -1.2], R3.ID, [0.26, 0.22, 0.26], T.lamp, false, !!LOOK[stage].glow); R3.box([x, 1.76, -1.2], R3.ID, [0.4, 0.07, 0.4], T.dark); };
   function draw() {
     const L = LOOK[stage], S = ST[stage], k = intro * intro, orbit = mode === 'title' && !calm ? Math.sin(clock * 0.25) * 1.6 : 0;
-    R3.look(orbit + Math.sin(k * 2.4) * 3, 3.2 + k * 1.8, 9.6 + k * 4.5, 0, 2.6, 0);
+    R3.look(2.9 + orbit + Math.sin(k * 2.4) * 3, 5.0 + k * 1.8, 10.6 + k * 4.5, 0.1, 2.2, 0.4);   // 大筒の後ろの、斜め上から見る
     R3.begin(bgPixels(stage, clock, mode === 'end' || LOOK[stage].party, Math.round(R3.horizon() - HZ)));
     R3.ground(L.ground);
     for (const t of S.tables) R3.shadow(t.x + 0.25, t.z - 0.1, t.hx + 0.1, t.hz + 0.25, L.ground);
     lantern(-3.5); lantern(3.5);
     for (const t of S.tables) { R3.box([t.x, 0.08, t.z], R3.ID, [0.55, 0.08, 0.42], T.rock); R3.box([t.x, (t.y - 0.24) / 2 + 0.08, t.z], R3.ID, [0.2, (t.y - 0.24) / 2 - 0.08, 0.2], T.dark); R3.box([t.x, t.y - 0.12, t.z], R3.ID, [t.hx, 0.12, t.hz], T.lacquer, true); }
-    const blink = mode === 'play' && s.phase === 'play' && Sim.left(s) === 0 && Sim.daruma(s) > 0 && !calm && Math.floor(clock * 4) % 2 === 0;        // 8割を落としたあとは、残っただるまを光らせる
     for (const e of s.blocks) if (!e.gone) {
       const p = e.b.position, q = e.b.quaternion, P = [p.x, p.y, p.z];
       if (e.t === 'k') {                                                                  // 水瓶
@@ -217,14 +218,20 @@
       for (const a of e.parts) {
         const m = Math.min(...a.h), long = Math.max(...a.h) > m * 1.4, big = m > Sim.U * 0.6;
         const tex = e.t === 'D' ? { side: T.daruma, front: T.face } : e.t === 'b' ? T.powder : e.t === 's' ? T.ishigaki : e.t === 'i' ? T.plate : long && a.h[1] === m ? T.plank : T.wood;
-        R3.box(P, q, a.h, tex, e.t !== 'D' && (long || (big && e.t !== 'w')), blink && e.t === 'D', a.o);
+        R3.box(P, q, a.h, tex, e.t !== 'D' && (long || (big && e.t !== 'w')), false, a.o);
       }
+    }
+    for (const f of s.foes) if (!f.down) {                                              // 侍：よろいの胴、顔、かぶと
+      const p = f.b.position, q = f.b.quaternion, P = [p.x, p.y, p.z];
+      R3.box(P, q, [0.13, 0.13, 0.13], T.yoroi, false, false, [0, -0.1, 0]); R3.box(P, q, [0.1, 0.085, 0.1], HEAD, false, false, [0, 0.115, 0]);
+      R3.box(P, q, [0.14, 0.02, 0.14], T.kabuto, false, false, [0, 0.21, 0]); R3.box(P, q, [0.03, 0.05, 0.02], T.gold, false, false, [0, 0.27, 0.09]);
     }
     for (const h of s.shields) { const p = h.b.position; R3.box([p.x, p.y, p.z], R3.ID, [h.hx, h.hy, 0.08], T.shield); R3.box([p.x, p.y + h.hy + 2, p.z], R3.ID, [0.03, 2, 0.03], T.dark); }
     for (const q of s.balls) R3.ball(q.b.position.x, q.b.position.y, q.b.position.z, 0.2);
     if (mode !== 'title') {                                                               // 手前の大筒
-      const P = [0, 1.55, 7.75], d = [aim.x - P[0], aim.y + 0.25 - P[1], 0.3 - P[2]], l = Math.hypot(...d), u = d.map(v => v / l), r = recoil * 0.3;
+      const P = [2.22, 3.02, 8.11], d = [aim.x - P[0], aim.y + 0.25 - P[1], 0.3 - P[2]], l = Math.hypot(...d), u = d.map(v => v / l), r = recoil * 0.3;
       const at = t => [P[0] + u[0] * (t - r), P[1] + u[1] * (t - r), P[2] + u[2] * (t - r)];
+      R3.box([P[0], P[1] / 2 - 0.2, P[2] + 0.1], R3.ID, [0.16, P[1] / 2 - 0.2, 0.16], T.dark);                 // 大筒を載せたやぐら
       R3.tube(at(-0.3), at(1.2), 0.33, 0.25, T.iron); R3.tube(at(1.2), at(1.5), 0.3, 0.31, T.gold, T.bore);
     }
     const sx = shake > 0 && !calm ? Math.round((Math.random() - 0.5) * Math.min(6, shake)) : 0, sy = shake > 0 && !calm ? Math.round((Math.random() - 0.5) * Math.min(6, shake)) : 0;
@@ -241,14 +248,11 @@
     }
     if (white > 0 && !calm) { g.fillStyle = `rgba(255,255,255,${white * 0.22})`; g.fillRect(0, 0, W, H); }
     if (flash > 0 && !calm) { const q = R3.proj(Sim.MUZ[0], Sim.MUZ[1], Sim.MUZ[2]); if (q) { g.fillStyle = flash > 1 ? '#ffffff' : '#ffe060'; for (let a = 0; a < 8; a++) { const an = a / 8 * 6.283; g.fillRect(Math.round(q[0] + Math.cos(an) * flash * 5) - 3, Math.round(q[1] + Math.sin(an) * flash * 4) - 3, 6, 6); } g.fillRect(Math.round(q[0]) - 7, Math.round(q[1]) - 7, 14, 14); } }
-    const XR = { w: '#ffd8a0', s: '#e0e4f0', i: '#8ab4ff', k: '#7fe0ff', b: '#ff7060', D: '#ff9090' };
-    if (mode === 'play') for (const e of s.blocks) if (e.back && !e.gone && !e.off) {        // 手前に隠れた奥のブロックを、点線でなぞる
-      const p = e.b.position; g.fillStyle = XR[e.t];
-      for (const a of e.parts) {
-        const c = [[-1, 1], [1, 1], [1, -1], [-1, -1]].map(([u, v]) => { const w = R3.rot(e.b.quaternion, [a.o[0] + u * a.h[0], a.o[1] + v * a.h[1], a.o[2] + a.h[2]]); return R3.proj(p.x + w[0], p.y + w[1], p.z + w[2]); });
-        if (c.some(v => !v)) continue;
-        for (let k = 0; k < 4; k++) { const A = c[k], B = c[(k + 1) % 4], n = Math.ceil(Math.max(Math.abs(B[0] - A[0]), Math.abs(B[1] - A[1])) / 2); for (let m = 0; m <= n; m++) { const f = m / (n || 1), x = Math.round(A[0] + (B[0] - A[0]) * f), y = Math.round(A[1] + (B[1] - A[1]) * f); if (x < 0 || y < 0 || x >= W || y >= H) continue; if (A[2] + (B[2] - A[2]) * f < R3.depth(x, y) - 0.0015) g.fillRect(x + sx, y + sy, 1, 1); } }
-      }
+    if (mode === 'play' && s.phase === 'play') for (const f of s.foes) if (!f.down) {        // 残っている侍の頭の上に、印を出す。物の陰にいても見える
+      const p = f.b.position, v = R3.proj(p.x, p.y + 0.42 + (calm ? 0 : Math.sin(clock * 5 + f.id) * 0.03), p.z); if (!v) continue;
+      const x = Math.round(v[0]) + sx, y = Math.round(v[1]) + sy;
+      g.fillStyle = '#2a0a10'; g.fillRect(x - 3, y - 3, 7, 2); g.fillRect(x - 2, y - 1, 5, 2); g.fillRect(x - 1, y + 1, 3, 2);
+      g.fillStyle = '#ff5048'; g.fillRect(x - 2, y - 2, 5, 1); g.fillRect(x - 1, y - 1, 3, 1); g.fillRect(x, y, 1, 2);
     }
     for (const q of pops) {                                                                // 落とした点
       const v = R3.proj(q.x, q.y + (48 - q.l) * 0.012, q.z); if (!v) continue;
@@ -275,7 +279,7 @@
     }
     if ($('tip').textContent !== hover) $('tip').textContent = hover;
     if (mode === 'title') { $('info').textContent = ''; $('ammo').textContent = ''; }
-    else { $('info').textContent = `${ST[stage].name}　${total + s.score}点`; $('ammo').textContent = `弾 ${s.ballsLeft}　` + (Sim.left(s) ? `あと ${Sim.left(s)}個` : Sim.daruma(s) ? 'あと だるま' : '突破'); $('ammo').className = s.ballsLeft <= 3 ? 'low' : ''; }
+    else { $('info').textContent = `${ST[stage].name}　${total + s.score}点`; $('ammo').textContent = `弾 ${s.ballsLeft}　侍 ${s.down}/${s.foes.length}`; $('ammo').className = s.ballsLeft <= 3 ? 'low' : ''; }
   }
 
   // ---- 入力 ----
