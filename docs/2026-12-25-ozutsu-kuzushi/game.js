@@ -123,7 +123,7 @@
   let s = Sim.create(0), mode = 'title', stage = 0, total = 0, retries = 0, shots = 0, clock = 0, bot = null, best = load('best'), intro = 0, endT = 0;
   const aim = { x: 0, y: 3 }; let firing = false, tapFire = 0, recoil = 0, shake = 0, flash = 0, parts = [], booms = [], trail = [], cardT = 0, lastFx = {}, freeze = 0, white = 0, pops = [], combo = null, hover = '';
   const HEAD = { side: T.kabuto, front: T.kao };
-  const recs = load('rec') || [], NAME = { w: '木・軽い', s: '石垣・重い', i: '鉄・とても重い', k: '水瓶・当たると割れる', b: '火薬箱・爆発する', D: 'だるま・2,000点' }, touch = matchMedia('(pointer: coarse)').matches;
+  const recs = load('rec') || [], NAME = { w: '木・ピンで留めてある', s: '石垣・重い', i: '鉄・とても重い', k: '水瓶・当たると割れる', m: '土壁・当たると崩れる', r: '瓦屋根・重い', b: '火薬箱・爆発する', D: 'だるま・2,000点' }, touch = matchMedia('(pointer: coarse)').matches;
   const keys = {};
   function show(id) { for (const k of ['title', 'result', 'fail', 'end', 'pause', 'talk']) $(k).hidden = k !== id; }
   let talkQ = [], talkN = 0, seen = -1;
@@ -142,13 +142,14 @@
   const rankOf = v => v >= 100000 ? "S" : v >= 75000 ? "A" : v >= 50000 ? "B" : "C";
   function fx(name, v, gap = 60) { const now = performance.now(); if (now - (lastFx[name] || 0) < gap) return; lastFx[name] = now; Sound.fx(name, v); }
   function puff(x, y, z, n, col, sp, life = 26, grav = 6) { for (let k = 0; k < n; k++) parts.push({ x, y, z, vx: (Math.random() - 0.5) * sp, vy: Math.random() * sp * 0.8, vz: (Math.random() - 0.3) * sp, l: life * (0.6 + Math.random() * 0.6), m: life, c: col[k % col.length], grav }); }
-  const CHIP = { i: ['#ffffff', '#ffe890', '#8a94b8'], k: ['#c8ecff', '#4a8ad0', '#96583a'], w: ['#f0c080', '#c08a4a', '#8a5a30'], s: ['#e0e4f0', '#a0a8c0', '#70788c'], b: ['#ff6a50', '#ffd060', '#402020'], D: ['#ff5a50', '#ffd060', '#fff0e0'] };
+  const CHIP = { i: ['#ffffff', '#ffe890', '#8a94b8'], k: ['#c8ecff', '#4a8ad0', '#96583a'], w: ['#f0c080', '#c08a4a', '#8a5a30'], s: ['#e0e4f0', '#a0a8c0', '#70788c'], b: ['#ff6a50', '#ffd060', '#402020'], m: ['#f0e0b8', '#d8c090', '#a08050'], r: ['#9098b8', '#5a6280', '#282c3c'], D: ['#ff5a50', '#ffd060', '#fff0e0'] };
   function events() {
     for (const e of s.ev) {
       const k = e[0];
       if (k === 'fire') { fx('fire', 0, 0); recoil = 1; shake = Math.max(shake, 4); flash = 3; puff(Sim.MUZ[0], Sim.MUZ[1], Sim.MUZ[2] - 0.2, 7, ['#ffffff', '#d8d8e0', '#a8a8b8'], 2.4, 30, -1); shots++; }
       else if (k === 'hit') { fx(e[1] === 'i' ? 'clang' : e[1] === 's' || e[1] === 'k' ? 'stone' : 'wood', e[2], e[1] === 'i' ? 120 : 50); if (e[6] || e[2] > 0.5) puff(e[3], e[4], e[5] + 0.2, Math.ceil(e[2] * 6), CHIP[e[1]], 3 + e[2] * 3); if (e[6]) shake = Math.max(shake, 2 + e[2] * 3); }
       else if (k === 'off') { fx('off', 0, 70); }
+      else if (k === 'snap') { fx('wood', 0.25, 45); puff(e[2], e[3], e[4], 3, CHIP[e[1]] || CHIP.w, 2.2, 16); }
       else if (k === 'crumble') { fx(e[1] === 'w' ? 'wood' : 'stone', 0.5, 50); puff(e[2], 0.15, e[4], 12, CHIP[e[1]], 3.2, 24); puff(e[2], 0.1, e[4], 6, ['#e8e0d0', '#b8b0a0'], 1.6, 34, 1); }
       else if (k === 'score') { pops.push({ x: e[2], y: Math.max(0.4, e[3]) + 0.3, z: e[4], pts: e[1], n: e[5], l: 48 }); if (e[5] >= 3) { combo = { n: e[5], l: 60 }; fx('pick', 0, 200); } }
       else if (k === 'boom') { fx('boom', 0, 0); shake = 18; freeze = 4; white = 3; booms.push({ x: e[1], y: e[2], z: e[3], t: 0 }); puff(e[1], e[2], e[3], 44, ['#ffffff', '#ffe060', '#ff8030', '#ff4020', '#603030'], 13, 40); puff(e[1], e[2], e[3], 16, ['#ffffff', '#ffe890', '#90e0ff', '#ff90c0'], 7, 70, 2.5); puff(e[1], e[2] + 0.2, e[3], 14, ['#50464a', '#787078', '#a8a0a8'], 2.5, 80, -0.8); }
@@ -233,7 +234,7 @@
       }
       for (const a of e.parts) {
         const m = Math.min(...a.h), long = Math.max(...a.h) > m * 1.4, big = m > Sim.U * 0.6;
-        const tex = e.t === 'D' ? { side: T.daruma, front: T.face } : e.t === 'b' ? T.powder : e.t === 's' ? T.ishigaki : e.t === 'i' ? T.plate : long && a.h[1] === m ? T.plank : T.wood;
+        const tex = e.t === 'D' ? { side: T.daruma, front: T.face } : e.t === 'b' ? T.powder : e.t === 's' ? T.ishigaki : e.t === 'i' ? T.plate : e.t === 'm' ? T.tsuchi : e.t === 'r' ? T.kawara : long && a.h[1] === m ? T.plank : T.wood;
         R3.box(P, q, a.h, tex, e.t !== 'D' && (long || (big && e.t !== 'w')), false, a.o);
       }
     }
@@ -245,10 +246,9 @@
     for (const h of s.shields) { const p = h.b.position; R3.box([p.x, p.y, p.z], R3.ID, [h.hx, h.hy, 0.08], T.shield); R3.box([p.x, p.y + h.hy + 2, p.z], R3.ID, [0.03, 2, 0.03], T.dark); }
     for (const q of s.balls) R3.ball(q.b.position.x, q.b.position.y, q.b.position.z, 0.2);
     if (mode !== 'title') {                                                               // 手前の大筒
-      const c = R3.cam, cd = 5 * R3.F / 380, cu = (H * 0.47) / R3.F * cd, P = [0, 1, 2].map(i => c.p[i] + c.f[i] * cd - c.u[i] * cu), d = [aim.x - P[0], aim.y + 0.25 - P[1], 0.3 - P[2]], l = Math.hypot(...d), u = d.map(v => v / l), r = recoil * 0.3;
+      const c = R3.cam, cd = 5 * R3.F / 380, cu = (H * 0.5) / R3.F * cd, P = [0, 1, 2].map(i => c.p[i] + c.f[i] * cd - c.u[i] * cu), d = [aim.x - P[0], aim.y + 0.25 - P[1], 0.3 - P[2]], l = Math.hypot(...d), u = d.map(v => v / l), r = recoil * 0.3;
       const at = t => [P[0] + u[0] * (t - r), P[1] + u[1] * (t - r), P[2] + u[2] * (t - r)];
-      R3.box([P[0], P[1] / 2 - 0.2, P[2] + 0.1], R3.ID, [0.16, P[1] / 2 - 0.2, 0.16], T.dark);                 // 大筒を載せたやぐら
-      R3.tube(at(-0.3), at(1.2), 0.33, 0.25, T.iron); R3.tube(at(1.2), at(1.5), 0.3, 0.31, T.gold, T.bore);
+      R3.tube(at(-0.2), at(0.62), 0.31, 0.25, T.iron); R3.tube(at(0.62), at(0.85), 0.3, 0.31, T.gold, T.bore);   // 櫓に重ならないように、砲口だけを見せる
     }
     const sx = shake > 0 && !calm ? Math.round((Math.random() - 0.5) * Math.min(6, shake)) : 0, sy = shake > 0 && !calm ? Math.round((Math.random() - 0.5) * Math.min(6, shake)) : 0;
     g.fillStyle = '#1c1420'; if (sx || sy) g.fillRect(0, 0, W, H);
