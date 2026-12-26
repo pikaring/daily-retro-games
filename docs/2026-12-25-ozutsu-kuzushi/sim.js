@@ -129,7 +129,7 @@
   function create(stage) {
     const S = STAGES[stage], world = new C.World({ gravity: new C.Vec3(0, -G, 0) });
     world.solver.iterations = 14; world.allowSleep = true; world.defaultContactMaterial.friction = 0.55; world.defaultContactMaterial.restitution = 0.05;
-    const s = { stage, world, t: 0, cd: 0, phase: 'play', endT: 0, ballsLeft: S.balls, shots: 0, last: 0, score: 0, off: 0, total: S.blocks.length, blocks: [], balls: [], shields: [], chain: 0, calm: 0, emptyT: 0, passT: 0, perfect: false, foes: [], down: 0, hurt: [], ev: [], boom: [], crack: [] };
+    const s = { stage, world, t: 0, cd: 0, phase: 'play', endT: 0, ballsLeft: S.balls, shots: 0, last: 0, score: 0, off: 0, total: S.blocks.length, blocks: [], balls: [], shields: [], chain: 0, calm: 0, emptyT: 0, passT: 0, perfect: false, foes: [], down: 0, hurt: [], ev: [], boom: [], crack: [], crumble: [] };
     const ground = new C.Body({ mass: 0, shape: new C.Plane() }); ground.quaternion.setFromEuler(-Math.PI / 2, 0, 0); world.addBody(ground);
     for (const t of S.tables) { const b = new C.Body({ mass: 0, shape: new C.Box(new C.Vec3(t.hx, 0.12, t.hz)), position: new C.Vec3(t.x, t.y - 0.12, t.z) }); world.addBody(b); }
     S.blocks.forEach((q, i) => {
@@ -142,6 +142,7 @@
         const v = Math.abs(ev.contact.getImpactVelocityAlongNormal()), ball = ev.body.isBall;
         if (q.t === 'b' && !e.gone && (ball ? v > 3 : v > 7) && !s.boom.includes(e)) s.boom.push(e);
         if (q.t === 'k' && !e.gone && (ball ? v > 3 : v > 9) && !s.crack.includes(e)) s.crack.push(e);
+        if (ev.body === ground && !e.gone && !s.crumble.includes(e)) s.crumble.push(e);
         if (v > 2.2) s.ev.push(['hit', q.t, Math.min(1, v / 14), b.position.x, b.position.y, b.position.z, ball ? 1 : 0]);
       });
     });
@@ -210,6 +211,13 @@
       for (const f of s.foes) if (!f.down) f.b.wakeUp();
     }
     s.crack.length = 0;
+    for (const e of s.crumble) if (!e.gone) {                        // 地面についたブロックは、崩れて消える
+      const p = e.b.position; e.gone = true; s.world.removeBody(e.b); s.ev.push(['crumble', e.t, p.x, p.y, p.z]);
+      if (!e.off) gain(s, e, p);
+      for (const o of s.blocks) if (!o.gone) o.b.wakeUp();
+      for (const f of s.foes) if (!f.down) f.b.wakeUp();
+    }
+    s.crumble.length = 0;
     let moving = false;
     for (const e of s.blocks) if (!e.off && !e.gone) {
       const p = e.b.position, slow = e.b.sleepState === 2 || e.b.velocity.lengthSquared() < 0.02;

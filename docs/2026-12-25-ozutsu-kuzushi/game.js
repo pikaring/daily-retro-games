@@ -149,6 +149,7 @@
       if (k === 'fire') { fx('fire', 0, 0); recoil = 1; shake = Math.max(shake, 4); flash = 3; puff(Sim.MUZ[0], Sim.MUZ[1], Sim.MUZ[2] - 0.2, 7, ['#ffffff', '#d8d8e0', '#a8a8b8'], 2.4, 30, -1); shots++; }
       else if (k === 'hit') { fx(e[1] === 'i' ? 'clang' : e[1] === 's' || e[1] === 'k' ? 'stone' : 'wood', e[2], e[1] === 'i' ? 120 : 50); if (e[6] || e[2] > 0.5) puff(e[3], e[4], e[5] + 0.2, Math.ceil(e[2] * 6), CHIP[e[1]], 3 + e[2] * 3); if (e[6]) shake = Math.max(shake, 2 + e[2] * 3); }
       else if (k === 'off') { fx('off', 0, 70); }
+      else if (k === 'crumble') { fx(e[1] === 'w' ? 'wood' : 'stone', 0.5, 50); puff(e[2], 0.15, e[4], 12, CHIP[e[1]], 3.2, 24); puff(e[2], 0.1, e[4], 6, ['#e8e0d0', '#b8b0a0'], 1.6, 34, 1); }
       else if (k === 'score') { pops.push({ x: e[2], y: Math.max(0.4, e[3]) + 0.3, z: e[4], pts: e[1], n: e[5], l: 48 }); if (e[5] >= 3) { combo = { n: e[5], l: 60 }; fx('pick', 0, 200); } }
       else if (k === 'boom') { fx('boom', 0, 0); shake = 18; freeze = 4; white = 3; booms.push({ x: e[1], y: e[2], z: e[3], t: 0 }); puff(e[1], e[2], e[3], 44, ['#ffffff', '#ffe060', '#ff8030', '#ff4020', '#603030'], 13, 40); puff(e[1], e[2], e[3], 16, ['#ffffff', '#ffe890', '#90e0ff', '#ff90c0'], 7, 70, 2.5); puff(e[1], e[2] + 0.2, e[3], 14, ['#50464a', '#787078', '#a8a0a8'], 2.5, 80, -0.8); }
       else if (k === 'crack') { freeze = 4; fx('stone', 1, 0); fx('pop', 0, 0); shake = Math.max(shake, 5); puff(e[1], e[2], e[3], 12, ['#96583a', '#c8845a', '#5a3424'], 5, 30); puff(e[1], e[2] + 0.1, e[3], 22, ['#ffffff', '#c8ecff', '#6ab0f0', '#4a8ad0'], 4.5, 36, 9); }
@@ -201,9 +202,24 @@
 
   // ---- 描画 ----
   const lantern = x => { R3.box([x, 0.12, -1.2], R3.ID, [0.32, 0.12, 0.32], T.rock); R3.box([x, 0.75, -1.2], R3.ID, [0.11, 0.5, 0.11], T.rock); R3.box([x, 1.47, -1.2], R3.ID, [0.26, 0.22, 0.26], T.lamp, false, !!LOOK[stage].glow); R3.box([x, 1.76, -1.2], R3.ID, [0.4, 0.07, 0.4], T.dark); };
+  // 面ごとの見え方。櫓と台が画面に入る、いちばん大きい拡大率と、視線の高さを決める。
+  const VIEW = ST.map(S => {
+    const pts = []; for (const t of S.tables) for (const sx of [-1, 1]) for (const sz of [-1, 1]) pts.push([t.x + sx * t.hx, t.y - 0.24, t.z + sz * t.hz]);
+    for (const q of S.blocks) for (const a of q.parts) for (let i = 0; i < 8; i++) pts.push([q.x + a.o[0] + (i & 1 ? 1 : -1) * a.h[0], Sim.TY + (q.dy || 0) + q.y + a.o[1] + (i & 2 ? 1 : -1) * a.h[1], q.z + a.o[2] + (i & 4 ? 1 : -1) * a.h[2]]);
+    for (const f of S.foes) pts.push([f.x, Sim.TY + f.lv + 0.75, f.z]);
+    let f = 380, y = 2.5;
+    for (let n = 0; n < 6; n++) {
+      R3.zoom(f); R3.look(2.6, 6.2, 9.8, 0.1, y, 0.4);
+      let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const p of pts) { const q = R3.proj(p[0], p[1], p[2]); x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); }
+      f = Math.min(900, f * Math.min((W - 14) / (x1 - x0), (H * 0.56) / (y1 - y0)));
+      y -= ((y0 + y1) / 2 - H * 0.49) / f * 11 * 0.8;
+    }
+    return { f, y };
+  });
   function draw() {
     const L = LOOK[stage], S = ST[stage], k = intro * intro, orbit = mode === 'title' && !calm ? Math.sin(clock * 0.25) * 1.6 : 0;
-    R3.look(2.6 + orbit + Math.sin(k * 2.4) * 3, 6.2 + k * 1.8, 9.8 + k * 4.5, 0.1, 2.5, 0.4);   // 大筒の後ろの、斜め上から見る
+    const V = VIEW[stage]; R3.zoom(V.f);
+    R3.look(2.6 + orbit + Math.sin(k * 2.4) * 3, 6.2 + k * 1.8, 9.8 + k * 4.5, 0.1, V.y, 0.4);   // 大筒の後ろの、斜め上から見る。面ごとに、櫓が画面いっぱいに入る大きさにする
     R3.begin(bgPixels(stage, clock, mode === 'end' || LOOK[stage].party, Math.round(R3.horizon() - HZ)));
     R3.ground(L.ground);
     for (const t of S.tables) R3.shadow(t.x + 0.25, t.z - 0.1, t.hx + 0.1, t.hz + 0.25, L.ground);
@@ -229,7 +245,7 @@
     for (const h of s.shields) { const p = h.b.position; R3.box([p.x, p.y, p.z], R3.ID, [h.hx, h.hy, 0.08], T.shield); R3.box([p.x, p.y + h.hy + 2, p.z], R3.ID, [0.03, 2, 0.03], T.dark); }
     for (const q of s.balls) R3.ball(q.b.position.x, q.b.position.y, q.b.position.z, 0.2);
     if (mode !== 'title') {                                                               // 手前の大筒
-      const P = [1.94, 3.13, 7.31], d = [aim.x - P[0], aim.y + 0.25 - P[1], 0.3 - P[2]], l = Math.hypot(...d), u = d.map(v => v / l), r = recoil * 0.3;
+      const c = R3.cam, cd = 5 * R3.F / 380, cu = (H * 0.47) / R3.F * cd, P = [0, 1, 2].map(i => c.p[i] + c.f[i] * cd - c.u[i] * cu), d = [aim.x - P[0], aim.y + 0.25 - P[1], 0.3 - P[2]], l = Math.hypot(...d), u = d.map(v => v / l), r = recoil * 0.3;
       const at = t => [P[0] + u[0] * (t - r), P[1] + u[1] * (t - r), P[2] + u[2] * (t - r)];
       R3.box([P[0], P[1] / 2 - 0.2, P[2] + 0.1], R3.ID, [0.16, P[1] / 2 - 0.2, 0.16], T.dark);                 // 大筒を載せたやぐら
       R3.tube(at(-0.3), at(1.2), 0.33, 0.25, T.iron); R3.tube(at(1.2), at(1.5), 0.3, 0.31, T.gold, T.bore);

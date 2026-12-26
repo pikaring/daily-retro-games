@@ -1,6 +1,6 @@
 // 大筒くずし：3Dの描画。256×224 の画面に、奥行きを比べながら1点ずつ塗る。
 {
-  const W = 224, H = 336, F = 380, CX = W / 2, CY = H / 2, NS = 8;
+  const W = 224, H = 336, CX = W / 2, CY = H / 2, NS = 8;
   let g, img, buf, zb = new Float32Array(W * H);
   const cam = { p: [0, 2.7, 9.6], t: [0, 2.55, 0], r: [1, 0, 0], u: [0, 1, 0], f: [0, 0, -1] };
   const LIGHT = norm([-0.45, 0.8, 0.5]);
@@ -8,6 +8,7 @@
   const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
   const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
   function init(canvas) { g = canvas.getContext('2d'); img = g.createImageData(W, H); buf = new Uint32Array(img.data.buffer); }
+  let F = 380;
   function look(px, py, pz, tx, ty, tz) { cam.p = [px, py, pz]; cam.t = [tx, ty, tz]; cam.f = norm([tx - px, ty - py, tz - pz]); cam.r = norm(cross(cam.f, [0, 1, 0])); cam.u = cross(cam.r, cam.f); }
   // 世界の点 → [画面x, 画面y, 奥行きの逆数]
   function proj(x, y, z) { const dx = x - cam.p[0], dy = y - cam.p[1], dz = z - cam.p[2], zc = dx * cam.f[0] + dy * cam.f[1] + dz * cam.f[2]; if (zc < 0.3) return null; const k = F / zc; return [CX + (dx * cam.r[0] + dy * cam.r[1] + dz * cam.r[2]) * k, CY - (dx * cam.u[0] + dy * cam.u[1] + dz * cam.u[2]) * k, 1 / zc]; }
@@ -137,5 +138,5 @@
   function ground(T, far = -34) { const near = Math.ceil(cam.p[2]); for (let z = far; z < near; z += 2) for (let x = -44; x < 44; x += 4) quad([[x, 0, z], [x + 4, 0, z], [x + 4, 0, z + 2], [x, 0, z + 2]], [0, 1, 0], T, 4, 2, true); }
   function shadow(x, z, hx, hz, T) { const q = [[x - hx, 0.01, z - hz], [x + hx, 0.01, z - hz], [x + hx, 0.01, z + hz], [x - hx, 0.01, z + hz]]; const s = q.map(v => proj(v[0], v[1], v[2])); if (s.some(v => !v)) return; const t = T[0]; tri([s[0][0], s[0][1], s[0][2], 0, 0], [s[1][0], s[1][1], s[1][2], 1, 0], [s[2][0], s[2][1], s[2][2], 1, 1], t); tri([s[0][0], s[0][1], s[0][2], 0, 0], [s[2][0], s[2][1], s[2][2], 1, 1], [s[3][0], s[3][1], s[3][2], 0, 1], t); }
   const horizon = () => { const s = proj(cam.p[0] + cam.f[0] * 1, 0, cam.p[2] - 4000); return s ? s[1] : CY; };
-  window.R3 = { W, H, F, init, look, proj, unproj, begin, end, quad, box, tube, ball, ground, shadow, horizon, TEX, ID, cam, rot: qrot, depth: (x, y) => zb[y * W + x], get ctx() { return g; } };
+  window.R3 = { W, H, get F() { return F; }, zoom(f) { F = f; }, init, look, proj, unproj, begin, end, quad, box, tube, ball, ground, shadow, horizon, TEX, ID, cam, rot: qrot, depth: (x, y) => zb[y * W + x], get ctx() { return g; } };
 }
