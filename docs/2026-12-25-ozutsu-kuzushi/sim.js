@@ -3,13 +3,13 @@
   const C = root.CANNON || require('./cannon.js');
   const DT = 1 / 60, SUB = 2, TY = 1.6, U = 0.5, MUZ = [1.85, 2.65, 6.7], SPEED = 21, G = 9.82;
   // 重さ（一辺 U の立方体あたり）と点。重い順に、鉄 i、水瓶 k、石垣 s、木 w。
-  const MASS = { w: 2, r: 3, m: 1.5, s: 4, i: 7, k: 6, b: 0.8, D: 2.2 }, POINT = { w: 100, r: 150, m: 80, s: 150, i: 250, k: 300, b: 120, D: 2000 };
+  const MASS = { w: 2, r: 3, m: 1.5, s: 4, i: 7, k: 6, b: 0.8, D: 2.2, R: 5, H: 7 }, POINT = { w: 100, r: 150, m: 80, s: 150, i: 250, k: 300, b: 120, D: 2000, R: 200, H: 250 };
   // ピンの強さ。これより大きい力がかかると、ピンが外れる。2つの部材の弱いほうで決まる。
   const PIN = { w: 450, r: 450, m: 200, i: 2000, s: 450 }, JOINT = 'wrmi';
 
   // 面の勝ち負けは、守りに立つ侍で決まる。侍をすべて倒せば突破。ブロックは、落とせば点になるが、残してよい。
   // 侍は、弾か爆発が当たる、物が強くぶつかる、足場を失って落ちる、転ぶ、のどれかで倒れる。
-  const FOE = { hx: 0.13, hy: 0.23, hz: 0.13, mass: 0.6, pts: 500 }, FOES = [3, 4, 5, 6, 6, 8, 8, 10];
+  const FOE = { hx: 0.13, hy: 0.23, hz: 0.13, mass: 0.6, pts: 500 }, FOES = [3, 4, 5, 6, 6, 8, 8, 10,  4, 5, 5, 6, 7, 8, 8, 10,  4, 5, 6, 6, 7, 8, 9, 10,  5, 6, 6, 8, 8, 9, 10, 12];
   const BLAST = 1.6, BLASTJ = 7, FUSE = 0.6;         // 爆発の届く範囲と強さ。誘爆は、隣り合う火薬箱だけ
 
   // 部材の道具。x は台の中心からの横の位置、lv は台の上面からの高さ、z は奥行き。
@@ -18,6 +18,15 @@
     out.push(Object.assign({ t, x, y: lv + sy / 2, z, vol: sx * sy * sz / (U * U * U), parts: [{ o: [0, 0, 0], h: [sx / 2, sy / 2, sz / 2] }] }, more));
   }
   const daru = (out, x, lv, z = 0) => box(out, 'D', x, lv, z, 0.9, 0.9, 0.9);                          // だるま
+
+  // 大岩。丸いので、押されると転がる。ピンでは留めない。
+  const rock = (out, x, lv, z = 0, r = 0.3) => out.push({ t: 'R', x, y: lv + r, z, ball: r, vol: 4.19 * r * r * r / (U * U * U), parts: [{ o: [0, 0, 0], h: [r, r, r] }] });
+  // 吊り鐘。上の部材（top の高さ）から、長さ len の綱で吊る。撃つと振り子のように揺れて、まわりに当たる。
+  const hang = (out, x, top, z = 0, len = 0.3, w = 0.36) => box(out, 'H', x, top - len - w, z, w, w, w, { pins: [[x, top, z]], pinStr: 3000 });
+  // 2つの屋根の間に渡す板。両端を屋根の横に留める。
+  const span = (out, xa, xb, top, z = 0, d = 0.6) => box(out, 'w', (xa + xb) / 2, top - SLAB, z, xb - xa, SLAB, d);
+  // 石を積んだ山。
+  const pile = (out, x, rows, z = 0, w = 0.7, d = 1.0) => { for (let r = 0; r < rows; r++) box(out, 's', x, r * 0.4, z, r % 2 ? w - 0.06 : w, 0.4, d); return rows * 0.4; };
 
   // 櫓（やぐら）を組む。石垣を積み、その上に柱を立てて床板を渡し、階の数だけ重ねる。いちばん上は瓦屋根。
   // 柱と柱の間には、筋交いを入れるか、土壁を塗る。木の部材どうしは、触れている所をピンで留める（create）。
@@ -73,7 +82,7 @@
   }
 
   // 守りの一覧。砦から本丸まで。台はどの面も1つ。
-  const CASTLE = '松城';
+  const CASTLE = '松城', CASTLES = ['松城', '赤神城', '東埠頭城', '宵闇城'];
   const table = (hx, hz) => [{ x: 0, y: TY, z: 0, hx, hz }];
   const STAGES = [
     (() => {                                       // 浜の砦：物見櫓。筋交いで固めた高い脚の上に、見張り台と屋根
@@ -135,6 +144,150 @@
     })()
   ];
 
+  // ---- 赤神城：山の城。高い石垣と大岩、吊り鐘 ----
+  const mk = (name, tab, build, shields = []) => { const b = []; build(b); return { name, balls: 12, par: 8, tables: table(tab[0], tab[1]), blocks: b, shields }; };
+  const sh = (y, z, amp, per, ph) => ({ y: TY + y, z, amp, per, ph, hx: 0.5, hy: 0.5 });
+  STAGES.push(
+    mk('登り口', [2.0, 1.0], b => {                  // 高い石垣の上の小屋に大岩。左右に土塀
+      const top = tower(b, { x0: -0.5, bays: 1, stories: 1, base: 3, face: () => 1 });
+      rock(b, 0, top); fence(b, -1.7, -0.9, 0, 0.4); fence(b, 0.9, 1.7, 0, 0.4);
+    }),
+    mk('岩棚', [2.2, 1.0], b => {                    // 高さの違う石の山を、板でつなぐ。山の上に大岩
+      const hs = [2, 4, 3].map((n, i) => pile(b, [-1.6, 0, 1.6][i], n));
+      box(b, 'w', -1.15, hs[0], 0, 1.5, SLAB, 0.7); box(b, 'w', 1.15, hs[2], 0, 1.5, SLAB, 0.7);
+      rock(b, 0, hs[1]); rock(b, -1.6, hs[0] + SLAB, 0, 0.26); box(b, 'k', 1.6, hs[2] + SLAB);
+    }),
+    mk('赤神大橋', [2.5, 1.0], b => {                // 石垣3段の櫓2つに、長い橋。橋の下に吊り鐘
+      for (const x0 of [-2.2, 1.2]) tower(b, { x0, bays: 1, stories: 1, base: 3, face: () => (x0 < 0 ? 1 : -1) });
+      const lv = 3 * STONE + ROOM;
+      box(b, 'w', -0.5, lv, 0, 1.0, SLAB, 0.8); box(b, 'w', 0.5, lv, 0, 1.0, SLAB, 0.8); box(b, 'i', 0, 0, 0, POST, lv, POST);
+      hang(b, -0.5, lv, 0, 0.5); hang(b, 0.5, lv, 0, 0.5); box(b, 'b', 0, lv + SLAB);
+    }),
+    mk('鐘つき堂', [2.0, 1.0], b => {                // 吹き抜けの高い堂に、長い綱の鐘。両脇に土壁の小屋
+      const top = tower(b, { x0: -0.5, bays: 1, stories: 2, base: 2, floor: f => f ? 'r' : 0 });
+      hang(b, 0, top - SLAB, 0, 0.75, 0.44);
+      for (const x0 of [-1.8, 0.8]) tower(b, { x0, bays: 1, stories: 1, face: () => 'm', left: () => (x0 < 0 ? 'm' : 0), right: () => (x0 < 0 ? 0 : 'm') });
+    }),
+    mk('兵糧蔵', [1.8, 1.0], b => {                  // 土壁の蔵。屋根に大岩。盾が1枚
+      const top = tower(b, { x0: -1, bays: 2, stories: 2, base: 1, face: (f, i) => f === 0 && i === 0 ? 0 : 'm', back: () => 'm', left: () => 'm', right: () => 'm' });
+      box(b, 'b', 0.5, STONE); box(b, 'k', -0.5, STONE + STORY); rock(b, 0.6, top); rock(b, -0.6, top, 0, 0.26);
+    }, [sh(1.6, 3.2, 2.0, 3.6, 0.4)]),
+    mk('二の曲輪', [2.5, 1.0], b => {                // 横に長い櫓の両端に小さな櫓。その間に板を渡して鐘を吊る
+      const lv = tower(b, { x0: -2, bays: 4, stories: 1, base: 1, floor: () => 'w', face: (f, i) => i % 2 ? 'm' : (i ? -1 : 1) });
+      let top = 0; for (const x0 of [-2, 1]) top = tower(b, { x0, bays: 1, stories: 1, lv0: lv, face: () => 'm' });
+      span(b, -0.8, 0.8, top); hang(b, 0, top - SLAB, 0, 0.3); box(b, 'b', -0.5, STONE); box(b, 'k', 0.5, STONE);
+    }, [sh(2.2, 3.2, 2.2, 3.8, 1.0)]),
+    mk('隠し砦', [1.6, 1.5], b => {                  // 奥行きのある2階建て。芯は鉄。屋根に大岩が2つ。盾が2枚
+      const top = tower(b, { x0: -1, bays: 2, deep: 2, stories: 2, base: 2, post: (f, i, j) => i === 1 && j === 1 ? 'i' : 'w', face: (f, i) => f ? 'm' : (i ? -1 : 1), left: (f, j) => j ? 'm' : 0, right: (f, j) => j ? 0 : 'm' });
+      rock(b, -0.6, top, 0.5); rock(b, 0.6, top, -0.5); box(b, 'b', -0.5, 2 * STONE, -0.5); box(b, 'b', 0.5, 2 * STONE + STORY, 0.5);
+    }, [sh(1.3, 3.4, 1.9, 4.0, 0), sh(2.6, 3.4, 1.9, 3.2, 1.8)]),
+    mk('赤神本丸', [2.0, 1.5], b => {                // 石垣3段の上の三重。いちばん上に大岩。2階の軒に鐘
+      const l1 = tower(b, { x0: -1.5, bays: 3, deep: 2, stories: 1, base: 3, floor: () => 'r', post: (f, i, j) => (i === 1 || i === 2) && j === 1 ? 'i' : 'w', face: (f, i) => i === 1 ? 0 : 'm', left: (f, j) => j ? -1 : 0, right: (f, j) => j ? 1 : 0 });
+      const l2 = tower(b, { x0: -1, bays: 2, stories: 1, lv0: l1, floor: () => 'r', face: (f, i) => i ? 'm' : 1 });
+      const l3 = tower(b, { x0: -0.5, bays: 1, stories: 1, lv0: l2, face: () => 'm' });
+      rock(b, 0, l3); span(b, 1.2, 2.0, l2); hang(b, 1.78, l2 - SLAB, 0, 0.2, 0.3); span(b, -2.0, -1.2, l2); hang(b, -1.78, l2 - SLAB, 0, 0.2, 0.3);
+      box(b, 'b', 1, 3 * STONE, -0.5); box(b, 'b', -0.5, l1);
+    }, [sh(1.6, 3.4, 2.3, 4.2, 0), sh(3.2, 3.4, 1.9, 3.1, 1.4)])
+  );
+  // ---- 東埠頭城：海の城。吊り荷と、水瓶に載せた足場 ----
+  STAGES.push(
+    mk('船着き場', [2.0, 1.0], b => {                // 桟橋の上に、荷を吊るやぐら
+      const lv = tower(b, { x0: -1.5, bays: 3, stories: 1, floor: () => 'w', face: (f, i) => i === 1 ? 0 : (i ? -1 : 1) });
+      const top = tower(b, { x0: -0.5, bays: 1, stories: 1, lv0: lv, floor: () => 'w' });
+      hang(b, 0, top - SLAB, 0, 0.3); box(b, 'k', -1, 0);
+    }),
+    mk('荷揚げ場', [2.5, 1.0], b => {                // 2つのやぐらに板を渡し、荷を2つ吊る。下に木箱と火薬箱
+      let top = 0; for (const x0 of [-2.2, 1.2]) top = tower(b, { x0, bays: 1, stories: 2, floor: f => f ? 'w' : 0, face: f => f ? 0 : (x0 < 0 ? 1 : -1) });
+      span(b, -1.0, 1.0, top, 0, 0.7); hang(b, -0.5, top - SLAB, 0, 0.55); hang(b, 0.5, top - SLAB, 0, 0.3);
+      box(b, 'w', -0.25, 0); box(b, 'w', 0.25, 0); box(b, 'b', 0, U);
+    }),
+    mk('番所', [2.0, 1.0], b => {                    // 水瓶に載せた板の上に、土壁の長屋
+      for (const x of [-1.2, 0, 1.2]) box(b, 'k', x, 0);
+      box(b, 'w', 0, U, 0, 3.2, SLAB, 0.9);
+      const lv = tower(b, { x0: -1, bays: 2, stories: 1, lv0: U + SLAB, floor: (f, i) => i ? 'r' : 'w', face: (f, i) => i ? 'm' : 0, right: () => 'm' });
+      tower(b, { x0: -1, bays: 1, stories: 1, lv0: lv, face: () => 1 });
+    }),
+    mk('水門', [2.3, 1.0], b => {                    // 鉄の柱の門に、土壁の渡り櫓。門の中に荷を吊る
+      const lv = tower(b, { x0: -1, bays: 2, stories: 1, open: true, post: () => 'i' });
+      const top = tower(b, { x0: -1, bays: 2, stories: 1, lv0: lv, face: () => 'm', left: () => 'm', right: () => 'm' });
+      hang(b, -0.5, lv - SLAB, 0, 0.2); hang(b, 0.5, lv - SLAB, 0, 0.2);
+      for (const x of [-1.8, 1.8]) pile(b, x, 2, 0, 0.7, 1.2);
+      box(b, 'b', 0.5, lv); box(b, 'k', -0.5, lv); rock(b, 0, top, 0, 0.26);
+    }),
+    mk('灯明台', [2.0, 1.0], b => {                  // 細くて高い台。まわりに土塀。盾が1枚
+      tower(b, { x0: -0.5, bays: 1, stories: 3, base: 2, face: f => f === 1 ? 'm' : (f ? 0 : 1), left: f => f === 0 ? -1 : 0, right: f => f === 2 ? 0 : 1 });
+      fence(b, -1.8, -0.9, 0, 0.3); fence(b, 0.9, 1.8, 0, 0.3); box(b, 'b', 0, 2 * STONE + STORY); box(b, 'k', -1.35, 0, -0.4); box(b, 'k', 1.35, 0, -0.4);
+    }, [sh(2.4, 3.2, 2.0, 3.4, 0.8)]),
+    mk('船蔵', [2.0, 1.5], b => {                    // 奥行きのある蔵。前が開いている。屋根に、荷を吊るやぐら。盾が1枚
+      const lv = tower(b, { x0: -1.5, bays: 3, deep: 2, stories: 1, floor: (f, i) => i === 1 ? 'w' : 'r', left: () => 'm', right: () => 'm', back: (f, i) => i === 1 ? 0 : 'm' });
+      const top = tower(b, { x0: -0.5, bays: 1, stories: 1, lv0: lv, floor: () => 'w' });
+      hang(b, 0, top - SLAB, 0, 0.3); box(b, 'k', -1, 0, -0.5); box(b, 'b', 1, 0, -0.5); box(b, 'w', 0, 0, 0.5, 0.7, 0.3, 0.5);
+    }, [sh(1.3, 3.4, 2.2, 3.6, 0.3)]),
+    mk('潮見櫓', [2.5, 1.0], b => {                  // 3つの櫓を板でつなぎ、板の下に荷を吊る。盾が2枚
+      let side = 0; for (const x0 of [-2.3, 1.3]) side = tower(b, { x0, bays: 1, stories: 2, base: 1, face: f => f ? (x0 < 0 ? 1 : -1) : 'm' });
+      const mid = tower(b, { x0: -0.5, bays: 1, stories: 2, base: 1, floor: () => 'w', face: f => f ? 0 : 'm' });
+      span(b, -1.1, -0.7, side, 0, 0.7); span(b, 0.7, 1.1, side, 0, 0.7);
+      tower(b, { x0: -0.5, bays: 1, stories: 1, lv0: mid, face: () => 'm' });
+      hang(b, -0.9, side - SLAB, 0, 0.5, 0.3); hang(b, 0.9, side - SLAB, 0, 0.5, 0.3); box(b, 'b', 0, STONE + STORY);
+    }, [sh(1.4, 3.2, 2.3, 4.0, 0), sh(2.8, 3.2, 2.0, 3.0, 2.0)]),
+    mk('東埠頭本丸', [2.5, 1.5], b => {              // 水瓶に載せた広い板の上の三重。2階の両側に荷を吊る。盾が2枚
+      for (const x of [-1.5, -0.5, 0.5, 1.5]) for (const z of [-0.5, 0.5]) box(b, x === -0.5 || x === 0.5 ? 's' : 'k', x, 0, z);
+      box(b, 'w', 0, U, 0, 3.6, SLAB, 1.6);
+      const l1 = tower(b, { x0: -1.5, bays: 3, stories: 1, lv0: U + SLAB, floor: () => 'r', face: (f, i) => i === 1 ? 0 : 'm', left: () => 1, right: () => -1 });
+      const l2 = tower(b, { x0: -1, bays: 2, stories: 1, lv0: l1, floor: () => 'r', face: (f, i) => i ? 'm' : 0 });
+      tower(b, { x0: -0.5, bays: 1, stories: 1, lv0: l2, face: () => 'm' });
+      span(b, 1.2, 2.0, l2); hang(b, 1.78, l2 - SLAB, 0, 0.2, 0.3); span(b, -2.0, -1.2, l2); hang(b, -1.78, l2 - SLAB, 0, 0.2, 0.3);
+      box(b, 'b', 0, U + SLAB); box(b, 'b', 0.5, l1);
+    }, [sh(1.5, 3.4, 2.4, 4.4, 0), sh(3.0, 3.4, 2.0, 3.3, 1.6)])
+  );
+  // ---- 宵闇城：最後の城。これまでの仕掛けがすべて出る ----
+  STAGES.push(
+    mk('外堀の柵', [2.2, 1.2], b => {                // 奥へずらして並べた土塀。裏の石段に大岩
+      fence(b, -1.9, -0.9, 0, 0.7); fence(b, -0.5, 0.5, 0, 0.2); fence(b, 0.9, 1.9, 0, 0.7);
+      const h = pile(b, 0, 3, -0.6, 1.2, 0.8); rock(b, 0, h, -0.6); pile(b, -1.4, 1, -0.3, 0.8, 0.8); pile(b, 1.4, 1, -0.3, 0.8, 0.8);
+    }),
+    mk('太鼓櫓', [1.8, 1.0], b => {                  // 3階建て。吹き抜けの2階に太鼓の代わりの鐘
+      const top = tower(b, { x0: -0.5, bays: 1, stories: 3, base: 1, floor: f => f === 1 ? 0 : (f ? 'r' : 'w'), face: f => f === 0 ? 'm' : 0, left: f => f === 0 ? 'm' : 0, right: f => f === 0 ? 'm' : 0 });
+      hang(b, 0, top - SLAB, 0, 0.8, 0.44); fence(b, -1.6, -0.9, 0, 0.3); fence(b, 0.9, 1.6, 0, 0.3); box(b, 'b', 0, STONE);
+    }),
+    mk('枡形門', [2.3, 1.5], b => {                  // 手前に鉄の門、左の奥に土壁の櫓。盾が1枚
+      const lv = tower(b, { x0: -0.5, bays: 2, zc: 0.6, stories: 1, post: () => 'i', floor: () => 'r' });
+      tower(b, { x0: -2, bays: 1, deep: 2, zc: -0.2, stories: 2, base: 1, face: () => 'm', right: (f, j) => j ? 'm' : 0 });
+      rock(b, 0.5, lv, 0.6); box(b, 'k', 1.9, 0, -0.6); box(b, 's', 1.2, 0, -0.7, 0.9, STONE, 0.9);
+    }, [sh(1.5, 3.6, 2.2, 3.7, 0.5)]),
+    mk('狭間の塀', [2.5, 1.0], b => {                // 横に長い2階建ての塀。土壁と筋交いが交互。盾が1枚
+      const top = tower(b, { x0: -2, bays: 4, stories: 2, base: 1, face: (f, i) => (f + i) % 2 ? 'm' : ((i % 2) ? -1 : 1), left: () => 'm', right: () => 'm' });
+      box(b, 'b', -1.5, STONE); box(b, 'b', 1.5, STONE + STORY); box(b, 'k', 0.5, STONE + STORY); rock(b, -0.5, top);
+    }, [sh(1.7, 3.2, 2.3, 3.9, 0.2)]),
+    mk('月見櫓', [2.0, 1.0], b => {                  // 水瓶と石に載せた板の上の2階建て。屋根に大岩。盾が2枚
+      for (const x of [-1.2, 1.2]) box(b, 'k', x, 0); box(b, 's', 0, 0);
+      box(b, 'w', 0, U, 0, 3.0, SLAB, 0.9);
+      const top = tower(b, { x0: -1, bays: 2, stories: 2, lv0: U + SLAB, floor: (f, i) => f ? 'r' : 'w', face: (f, i) => f ? (i ? 'm' : 0) : (i ? -1 : 'm') });
+      rock(b, -0.5, top); box(b, 'b', 0.5, U + SLAB);
+    }, [sh(1.2, 3.2, 2.0, 4.1, 0), sh(2.6, 3.2, 2.0, 3.2, 1.2)]),
+    mk('武者走り', [2.5, 1.0], b => {                // 2つの櫓を、上下2本の橋でつなぐ。橋の下に鐘。屋根に大岩。盾が2枚
+      let top = 0; for (const x0 of [-2.3, 1.3]) top = tower(b, { x0, bays: 1, stories: 3, base: 1, face: f => f === 1 ? 'm' : (x0 < 0 ? 1 : -1) });
+      const mid = STONE + STORY + ROOM;
+      box(b, 'w', 0, mid, 0, 2.2, SLAB, 0.7); span(b, -1.1, 1.1, top, 0, 0.7);
+      hang(b, 0, top - SLAB, 0, 0.2, 0.3); hang(b, -0.6, mid, 0, 0.5, 0.3); hang(b, 0.6, mid, 0, 0.5, 0.3);
+      rock(b, -1.8, top); rock(b, 1.8, top); box(b, 'b', -0.7, mid + SLAB); box(b, 'k', 0.7, mid + SLAB);
+    }, [sh(1.4, 3.2, 2.3, 4.2, 0), sh(3.0, 3.2, 2.0, 3.1, 1.7)]),
+    mk('小天守', [1.6, 1.5], b => {                  // 奥行きのある3階建て。芯は鉄。吹き抜けに鐘。盾が2枚
+      const top = tower(b, { x0: -1, bays: 2, deep: 2, stories: 3, base: 2, post: (f, i, j) => i === 1 && j === 1 ? 'i' : 'w', floor: (f, i) => f === 2 ? 'r' : (f === 1 && i === 0 ? 0 : 'w'),
+        face: (f, i) => f === 0 ? 'm' : (f === 2 && i ? 'm' : 0), left: (f, j) => f === 0 || j ? 'm' : 0, right: (f, j) => f === 1 ? 0 : (j ? 1 : -1) });
+      hang(b, -0.5, top - SLAB, 0.5, 0.7); box(b, 'b', 0.5, 2 * STONE, 0.5); box(b, 'b', -0.5, 2 * STONE + STORY, -0.5); box(b, 'k', 0.5, 2 * STONE + STORY, 0.5);
+    }, [sh(1.6, 3.4, 1.9, 4.0, 0), sh(3.2, 3.4, 1.9, 3.0, 1.5)]),
+    mk('大天守', [2.0, 1.5], b => {                  // 石垣2段の上の四重。大岩、鐘、火薬箱、だるま。盾が3枚
+      const l1 = tower(b, { x0: -1.5, bays: 3, deep: 2, stories: 1, base: 2, floor: () => 'r', post: (f, i, j) => (i === 1 || i === 2) && j === 1 ? 'i' : 'w', face: (f, i) => i === 1 ? 0 : 'm', left: (f, j) => j ? 1 : 'm', right: (f, j) => j ? -1 : 'm' });
+      const l2 = tower(b, { x0: -1.5, bays: 3, stories: 1, lv0: l1, floor: (f, i) => i === 1 ? 'w' : 'r', face: (f, i) => i === 1 ? 'm' : (i ? -1 : 1) });
+      const l3 = tower(b, { x0: -1, bays: 2, stories: 1, lv0: l2, floor: () => 'r', face: (f, i) => i ? 0 : 'm' });
+      const l4 = tower(b, { x0: -0.5, bays: 1, stories: 1, lv0: l3, face: () => 'm' });
+      daru(b, 0, l4); rock(b, -1.2, l2, 0, 0.26); rock(b, 1.2, l2, 0, 0.26); hang(b, 0.5, l3 - SLAB, 0, 0.3); hang(b, -0.5, l2 - SLAB, 0, 0.3);
+      box(b, 'b', -1, 2 * STONE, -0.5); box(b, 'b', 1, l1); box(b, 'k', 0, 2 * STONE, 0.5);
+    }, [sh(1.2, 3.4, 2.3, 4.6, 0), sh(2.8, 3.4, 2.1, 3.4, 1.6), sh(4.3, 3.4, 1.6, 2.8, 0.7)])
+  );
+  STAGES.forEach((S, i) => { S.castle = i >> 3; });
+
   // 侍の立つ場所を決める。ブロックの上か、屋根のある台の上で、まわりが空いている所から、離れ合うように選ぶ。
   function place(S, n) {
     const B = [];                                                   // すべての箱（中心と半分の大きさ）
@@ -144,7 +297,7 @@
     const roof = (x, lv, z) => B.some(b => Math.abs(b.c[0] - x) < b.h[0] && Math.abs(b.c[2] - z) < b.h[2] && b.c[1] - b.h[1] >= lv + 2 * FOE.hy - 0.01 && b.c[1] - b.h[1] < lv + 1.6);
     const C = [], add = (x, lv, z) => { if (free(x, lv, z) && !C.some(c => Math.abs(c.x - x) < 0.05 && Math.abs(c.lv - lv) < 0.05 && Math.abs(c.z - z) < 0.05)) C.push({ x, lv, z, roof: roof(x, lv, z) }); };
     const cells = h => h > 0.3 ? Math.round(h * 4) : 1;                // 広い面は、0.5 ごとに候補を置く
-    for (const b of B) if (!'bDmx'.includes(b.t)) { const kx = cells(b.h[0]), kz = cells(b.h[2]); for (let i = 0; i < kx; i++) for (let j = 0; j < kz; j++) add(b.c[0] - b.h[0] + (i + 0.5) * b.h[0] * 2 / kx, b.c[1] + b.h[1], b.c[2] - b.h[2] + (j + 0.5) * b.h[2] * 2 / kz); }
+    for (const b of B) if (!'bDmxRH'.includes(b.t)) { const kx = cells(b.h[0]), kz = cells(b.h[2]); for (let i = 0; i < kx; i++) for (let j = 0; j < kz; j++) add(b.c[0] - b.h[0] + (i + 0.5) * b.h[0] * 2 / kx, b.c[1] + b.h[1], b.c[2] - b.h[2] + (j + 0.5) * b.h[2] * 2 / kz); }
     for (let z = T.z - T.hz + 0.25; z < T.z + T.hz - 0.2; z += U / 2) for (let x = T.x - T.hx + 0.25; x < T.x + T.hx - 0.2; x += U / 2) if (roof(x, 0, z)) add(x, 0, z);
     C.sort((a, b) => (b.lv - a.lv) || (b.z - a.z) || (a.x - b.x));
     const out = [C[0]];                                             // いちばん高い所から
@@ -166,7 +319,7 @@
     for (const t of S.tables) { const b = new C.Body({ mass: 0, shape: new C.Box(new C.Vec3(t.hx, 0.12, t.hz)), position: new C.Vec3(t.x, t.y - 0.12, t.z) }); world.addBody(b); tabB = b; }
     S.blocks.forEach((q, i) => {
       const b = new C.Body({ mass: MASS[q.t] * q.vol, position: new C.Vec3(q.x, TY + (q.dy || 0) + q.y, q.z), linearDamping: 0.02, angularDamping: 0.06 });
-      for (const p of q.parts) b.addShape(new C.Box(new C.Vec3(p.h[0], p.h[1], p.h[2])), new C.Vec3(p.o[0], p.o[1], p.o[2]));
+      if (q.ball) b.addShape(new C.Sphere(q.ball)); else for (const p of q.parts) b.addShape(new C.Box(new C.Vec3(p.h[0], p.h[1], p.h[2])), new C.Vec3(p.o[0], p.o[1], p.o[2]));
       if (q.rot) b.quaternion.setFromAxisAngle(new C.Vec3(...q.rot[0]), q.rot[1]);
       b.allowSleep = true; b.sleepSpeedLimit = 0.18; b.sleepTimeLimit = 0.5; world.addBody(b); b.sleep();
       const tab = S.tables.reduce((a, t) => Math.abs(t.x - q.x) < Math.abs(a.x - q.x) ? t : a);
@@ -199,7 +352,7 @@
     for (const e of s.blocks) if (e.q.pins) for (const P0 of e.q.pins) {
       const P = [P0[0], TY + P0[1], P0[2]]; let best = null, bd = 1e9;
       for (const o of flat) if (JOINT.includes(o.t)) { const l = lo(o), h = hi(o), d = Math.hypot(...[0, 1, 2].map(k => Math.max(l[k] - P[k], 0, P[k] - h[k]))); if (d < bd) { bd = d; best = o; } }
-      if (best && bd < 0.2) pin(e, best, P, PIN.w);
+      if (best && bd < 0.2) pin(e, best, P, e.q.pinStr || PIN.w);
     }
     S.foes.forEach((q, i) => {
       const b = new C.Body({ mass: FOE.mass, shape: new C.Box(new C.Vec3(FOE.hx, FOE.hy, FOE.hz)), position: new C.Vec3(q.x, TY + q.lv + FOE.hy, q.z), linearDamping: 0.05, angularDamping: 0.2 });
@@ -323,6 +476,9 @@
   // 状態を数にまとめる（同じ入力で同じ結果になることの確認用）。
   function digest(s) { let h = s.score * 31 + s.off + s.down * 7; for (const e of s.blocks) { const p = e.gone ? { x: 9, y: 9, z: 9 } : e.b.position; h = (h * 1.000003 + p.x * 7.1 + p.y * 3.3 + p.z * 1.7) % 1e9; } return Math.round(h * 1e6); }
 
-  const Sim = { CASTLE, FOE, left: s => s.foes.length - s.down, DT, TY, U, MUZ, SPEED, G, STAGES, create, step, digest, blocked, path };
+  // 足した24面の、手本の発数。弾はそれより3発多い。
+  const PARS = [3, 3, 3, 5, 5, 5, 3, 4, 2, 3, 2, 4, 3, 6, 5, 4, 3, 3, 6, 4, 4, 3, 2, 5];
+  PARS.forEach((n, i) => { STAGES[8 + i].par = n; STAGES[8 + i].balls = n + 3; });
+  const Sim = { CASTLE, CASTLES, FOE, left: s => s.foes.length - s.down, DT, TY, U, MUZ, SPEED, G, STAGES, create, step, digest, blocked, path };
   if (typeof module !== 'undefined') module.exports = Sim; root.Sim = Sim;
 })(typeof window !== 'undefined' ? window : globalThis);

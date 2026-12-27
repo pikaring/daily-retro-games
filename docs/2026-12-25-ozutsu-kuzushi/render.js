@@ -1,13 +1,15 @@
-// 大筒くずし：3Dの描画。256×224 の画面に、奥行きを比べながら1点ずつ塗る。
+// 大筒くずし：3Dの描画。奥行きを比べながら1点ずつ塗る。
 {
-  const W = 224, H = 336, CX = W / 2, CY = H / 2, NS = 8;
-  let g, img, buf, zb = new Float32Array(W * H);
+  const W = 224, H = 336, CX = W / 2, CY = H / 2, NS = 12, TS = 64;
+  // 画面は W×H の目盛りで扱い、塗るときに S 倍の細かさにする。遅い端末では、S を自動で下げる。
+  const STEPS = [3, 2.5, 2, 1.5, 1]; let S = 3, WS = 0, HS = 0, cvs, g, img, buf, zb, xmap, slow = 0, t0 = 0;
   const cam = { p: [0, 2.7, 9.6], t: [0, 2.55, 0], r: [1, 0, 0], u: [0, 1, 0], f: [0, 0, -1] };
   const LIGHT = norm([-0.45, 0.8, 0.5]);
   function norm(v) { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; }
   const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
   const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-  function init(canvas) { g = canvas.getContext('2d'); img = g.createImageData(W, H); buf = new Uint32Array(img.data.buffer); }
+  function alloc(s) { S = s; WS = Math.round(W * S); HS = Math.round(H * S); cvs.width = WS; cvs.height = HS; g = cvs.getContext('2d'); img = g.createImageData(WS, HS); buf = new Uint32Array(img.data.buffer); zb = new Float32Array(WS * HS); xmap = new Int32Array(WS); for (let x = 0; x < WS; x++) xmap[x] = Math.min(W - 1, (x / S) | 0); }
+  function init(canvas, s) { cvs = canvas; alloc(s || (matchMedia('(pointer: coarse)').matches ? 2.5 : 3)); }
   let F = 380;
   function look(px, py, pz, tx, ty, tz) { cam.p = [px, py, pz]; cam.t = [tx, ty, tz]; cam.f = norm([tx - px, ty - py, tz - pz]); cam.r = norm(cross(cam.f, [0, 1, 0])); cam.u = cross(cam.r, cam.f); }
   // 世界の点 → [画面x, 画面y, 奥行きの逆数]
@@ -16,11 +18,17 @@
   function unproj(sx, sy, pz) { const a = (sx - CX) / F, b = -(sy - CY) / F, d = [cam.f[0] + cam.r[0] * a + cam.u[0] * b, cam.f[1] + cam.r[1] * a + cam.u[1] * b, cam.f[2] + cam.r[2] * a + cam.u[2] * b], t = (pz - cam.p[2]) / d[2]; return [cam.p[0] + d[0] * t, cam.p[1] + d[1] * t]; }
 
   // ---- 模様 ----
-  // fn(x, y) → [r, g, b]。明るさを NS 段階に分け、15ビットカラーに丸めておく。
+  // fn(x, y) → [r, g, b]。16×16 の升目で決めた色を、境目をなめらかにして 64×64 に広げ、明るさを NS 段階で持つ。
   function tex(fn) {
-    const t = [], sum = [0, 0, 0]; const base = []; for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const c = fn(x, y); base.push(c); sum[0] += c[0]; sum[1] += c[1]; sum[2] += c[2]; }
-    const pack = (c, k) => 0xff000000 | (Math.min(255, c[2] * k) & 0xf8) << 16 | (Math.min(255, c[1] * k) & 0xf8) << 8 | (Math.min(255, c[0] * k) & 0xf8);
-    for (let s = 0; s < NS; s++) { const k = 0.42 + 0.66 * s / (NS - 1), a = new Uint32Array(256); base.forEach((c, i) => a[i] = pack(c, k)); a.avg = pack([sum[0] / 256, sum[1] / 256, sum[2] / 256], k); t.push(a); }
+    const base = [], sum = [0, 0, 0]; for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const c = fn(x, y); base.push(c); sum[0] += c[0]; sum[1] += c[1]; sum[2] += c[2]; }
+    const up = new Float32Array(TS * TS * 3), sharp = v => Math.max(0, Math.min(1, (v - 0.5) * 2.5 + 0.5));
+    for (let Y = 0; Y < TS; Y++) for (let X = 0; X < TS; X++) {
+      const fx = (X + 0.5) / 4 - 0.5, fy = (Y + 0.5) / 4 - 0.5, x0 = Math.floor(fx), y0 = Math.floor(fy), tx = sharp(fx - x0), ty = sharp(fy - y0);
+      const c = (x, y) => base[(y & 15) * 16 + (x & 15)], a = c(x0, y0), b = c(x0 + 1, y0), d = c(x0, y0 + 1), e = c(x0 + 1, y0 + 1), i = (Y * TS + X) * 3;
+      for (let k = 0; k < 3; k++) up[i + k] = (a[k] * (1 - tx) + b[k] * tx) * (1 - ty) + (d[k] * (1 - tx) + e[k] * tx) * ty;
+    }
+    const t = [], pk = (r, gg, b, k) => (0xff000000 | Math.min(255, b * k) << 16 | Math.min(255, gg * k) << 8 | Math.min(255, r * k)) >>> 0;
+    for (let s = 0; s < NS; s++) { const k = 0.42 + 0.66 * s / (NS - 1), a = new Uint32Array(TS * TS); for (let i = 0; i < TS * TS; i++) a[i] = pk(up[i * 3], up[i * 3 + 1], up[i * 3 + 2], k); a.avg = pk(sum[0] / 256, sum[1] / 256, sum[2] / 256, k); t.push(a); }
     return t;
   }
   const rnd = n => { const v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
@@ -67,28 +75,44 @@
     sand: tex((x, y) => (x + y * 3) % 16 === 0 ? [214, 184, 132] : mix([240, 214, 160], [228, 200, 146], rnd(x * 3 + y * 11))),
     moss: tex((x, y) => (x * 5 + y * 3) % 13 === 0 ? [70, 110, 56] : mix([112, 150, 78], [98, 136, 70], rnd(x * 7 + y * 5))),
     cobble: tex((x, y) => (y % 8 === 0) || ((x + (y >> 3) * 4) % 8 === 0) ? [96, 64, 70] : mix([196, 136, 110], [176, 116, 100], rnd((x >> 1) * 5 + (y >> 1) * 9))),
+    snow: tex((x, y) => (x * 5 + y * 3) % 17 === 0 ? [196, 210, 232] : mix([244, 248, 255], [226, 234, 248], rnd(x * 3 + y * 7))),
+    wave: tex((x, y) => (y % 8 === 2 && (x + (y >> 3) * 5) % 8 < 4) ? [170, 214, 244] : mix([44, 110, 176], [36, 96, 160], rnd((x >> 1) + (y >> 1) * 5))),
     night: tex((x, y) => x === 0 || y === 0 ? [30, 34, 70] : (x === 8 && y % 4 < 2) ? [44, 50, 92] : mix([62, 70, 122], [54, 60, 108], rnd(x * 3 + y * 7)))
   };
 
   // ---- 塗る ----
-  function begin(bg) { buf.set(bg); zb.fill(0); }
-  function end(ox = 0, oy = 0) { g.putImageData(img, ox, oy); }
-  // 三角形。各点は [x, y, 1/z, u, v]。far：遠くでは模様をやめて平均の色にする。
+  // bg：W×H の背景。細かさに合わせて引き伸ばす。
+  function begin(bg) {
+    t0 = performance.now();
+    for (let y = 0, last = -1; y < HS; y++) { const sy = Math.min(H - 1, (y / S) | 0), o = y * WS; if (sy === last) buf.copyWithin(o, o - WS, o); else { const r = sy * W; for (let x = 0; x < WS; x++) buf[o + x] = bg[r + xmap[x]]; last = sy; } }
+    zb.fill(0);
+  }
+  // 描き終える。このあと g に描くものは、W×H の目盛りのまま細かく描ける。
+  function end(ox = 0, oy = 0) {
+    g.setTransform(1, 0, 0, 1, 0, 0); g.putImageData(img, Math.round(ox * S), Math.round(oy * S)); g.setTransform(S, 0, 0, S, 0, 0);
+    slow = performance.now() - t0 > 15 ? slow + 1 : Math.max(0, slow - 2);                  // 塗るのに時間がかかる端末では、細かさを1段下げる
+    if (slow > 40) { slow = 0; const i = STEPS.indexOf(S); if (i >= 0 && i < STEPS.length - 1) alloc(STEPS[i + 1]); }
+  }
+  // 三角形。各点は [x, y, 1/z, u, v]（x, y は W×H の目盛り）。far：遠くでは模様をやめて平均の色にする。
   function tri(a, b, c, t, far) {
-    const area = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]); if (area === 0) return;
-    const x0 = Math.max(0, Math.floor(Math.min(a[0], b[0], c[0]))), x1 = Math.min(W - 1, Math.ceil(Math.max(a[0], b[0], c[0]))), y0 = Math.max(0, Math.floor(Math.min(a[1], b[1], c[1]))), y1 = Math.min(H - 1, Math.ceil(Math.max(a[1], b[1], c[1])));
-    const ia = 1 / area, au = a[3] * a[2], av = a[4] * a[2], bu = b[3] * b[2], bv = b[4] * b[2], cu = c[3] * c[2], cv = c[4] * c[2];
-    for (let y = y0; y <= y1; y++) {
-      const py = y + 0.5; let i = y * W + x0;
-      for (let x = x0; x <= x1; x++, i++) {
-        const px = x + 0.5;
-        const w0 = ((b[0] - px) * (c[1] - py) - (b[1] - py) * (c[0] - px)) * ia, w1 = ((c[0] - px) * (a[1] - py) - (c[1] - py) * (a[0] - px)) * ia, w2 = 1 - w0 - w1;
-        if (w0 < 0 || w1 < 0 || w2 < 0) continue;
-        const iz = w0 * a[2] + w1 * b[2] + w2 * c[2]; if (iz <= zb[i]) continue;
+    const ax = a[0] * S, ay = a[1] * S, bx = b[0] * S, by = b[1] * S, cx = c[0] * S, cy = c[1] * S;
+    const area = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax); if (area === 0) return;
+    const x0 = Math.max(0, Math.floor(Math.min(ax, bx, cx))), x1 = Math.min(WS - 1, Math.ceil(Math.max(ax, bx, cx))), y0 = Math.max(0, Math.floor(Math.min(ay, by, cy))), y1 = Math.min(HS - 1, Math.ceil(Math.max(ay, by, cy)));
+    if (x1 < x0 || y1 < y0) return;
+    const ia = 1 / area, w0x = (by - cy) * ia, w0y = (cx - bx) * ia, w1x = (cy - ay) * ia, w1y = (ax - cx) * ia;
+    const px = x0 + 0.5, py = y0 + 0.5;
+    let r0 = ((bx - px) * (cy - py) - (by - py) * (cx - px)) * ia, r1 = ((cx - px) * (ay - py) - (cy - py) * (ax - px)) * ia;
+    const az = a[2], bz = b[2], cz = c[2], au = a[3] * az, av = a[4] * az, bu = b[3] * bz, bv = b[4] * bz, cu = c[3] * cz, cv = c[4] * cz;
+    const izx = w0x * (az - cz) + w1x * (bz - cz), ux = w0x * (au - cu) + w1x * (bu - cu), vx = w0x * (av - cv) + w1x * (bv - cv), M = TS - 1, avg = t.avg, E = -1e-6;
+    for (let y = y0; y <= y1; y++, r0 += w0y, r1 += w1y) {
+      let w0 = r0, w1 = r1, i = y * WS + x0, iz = cz + w0 * (az - cz) + w1 * (bz - cz), uz = cu + w0 * (au - cu) + w1 * (bu - cu), vz = cv + w0 * (av - cv) + w1 * (bv - cv), inside = false;
+      for (let x = x0; x <= x1; x++, i++, w0 += w0x, w1 += w1x, iz += izx, uz += ux, vz += vx) {
+        if (w0 < E || w1 < E || w0 + w1 > 1 - E) { if (inside) break; continue; }
+        inside = true;
+        if (iz <= zb[i]) continue;
         zb[i] = iz;
-        if (far && iz < 0.05 + ((x + y) & 1) * 0.012) { buf[i] = t.avg; continue; }
-        const u = (w0 * au + w1 * bu + w2 * cu) / iz, v = (w0 * av + w1 * bv + w2 * cv) / iz;
-        buf[i] = t[((v * 16) & 15) << 4 | ((u * 16) & 15)];
+        if (far && iz < 0.045) { buf[i] = avg; continue; }
+        buf[i] = t[(((vz / iz) * TS) & M) * TS + (((uz / iz) * TS) & M)];
       }
     }
   }
@@ -119,26 +143,26 @@
     quad([P(-1, -1, 1), P(1, -1, 1), P(1, -1, -1), P(-1, -1, -1)], neg(Y), top, rx, rz, false, glow);
   }
   // 筒。a から b へ。ra, rb：両端の半径。
-  function tube(a, b, ra, rb, T, capT, n = 10) {
+  function tube(a, b, ra, rb, T, capT, n = 16) {
     const d = norm([b[0] - a[0], b[1] - a[1], b[2] - a[2]]), s = norm(cross(d, Math.abs(d[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0])), u = cross(s, d);
     const ring = (c, r, k) => { const an = k / n * 6.2832; return [c[0] + (s[0] * Math.cos(an) + u[0] * Math.sin(an)) * r, c[1] + (s[1] * Math.cos(an) + u[1] * Math.sin(an)) * r, c[2] + (s[2] * Math.cos(an) + u[2] * Math.sin(an)) * r]; };
     for (let k = 0; k < n; k++) { const an = (k + 0.5) / n * 6.2832, nn = [s[0] * Math.cos(an) + u[0] * Math.sin(an), s[1] * Math.cos(an) + u[1] * Math.sin(an), s[2] * Math.cos(an) + u[2] * Math.sin(an)]; quad([ring(b, rb, k), ring(b, rb, k + 1), ring(a, ra, k + 1), ring(a, ra, k)], nn, T, 1, 1); }
     if (capT) for (let k = 0; k < n; k++) quad([b, ring(b, rb * 0.72, k + 1), ring(b, rb * 0.72, k), b], d, capT);
     if (capT) for (let k = 0; k < n; k++) quad([ring(b, rb, k + 1), ring(b, rb, k), ring(b, rb * 0.72, k), ring(b, rb * 0.72, k + 1)], d, T);
   }
-  // 球。
-  const BALL = [0xff181420, 0xff3a3238, 0xff5e5660, 0xff8a8490, 0xffd0ccd8];
-  function ball(x, y, z, r) {
-    const s = proj(x, y, z); if (!s) return; const R = r * F * s[2], zc = 1 / s[2];
-    for (let py = Math.max(0, Math.floor(s[1] - R)); py <= Math.min(H - 1, Math.ceil(s[1] + R)); py++) for (let px = Math.max(0, Math.floor(s[0] - R)); px <= Math.min(W - 1, Math.ceil(s[0] + R)); px++) {
-      const dx = (px + 0.5 - s[0]) / R, dy = (py + 0.5 - s[1]) / R, d2 = dx * dx + dy * dy; if (d2 > 1) continue;
-      const nz = Math.sqrt(1 - d2), iz = 1 / (zc - nz * r), i = py * W + px; if (iz <= zb[i]) continue; zb[i] = iz;
-      const l = -dx * 0.45 - dy * 0.75 + nz * 0.5; buf[i] = BALL[l > 0.92 ? 4 : l > 0.6 ? 3 : l > 0.25 ? 2 : l > -0.2 ? 1 : 0];
+  // 球。col：[r, g, b]。光の当たり方で、なめらかに明るさを変える。
+  function ball(x, y, z, r, col = [96, 90, 104], rough = 0) {
+    const s = proj(x, y, z); if (!s) return; const R = r * F * s[2] * S, zc = 1 / s[2], sx = s[0] * S, sy = s[1] * S;
+    for (let py = Math.max(0, Math.floor(sy - R)); py <= Math.min(HS - 1, Math.ceil(sy + R)); py++) for (let px = Math.max(0, Math.floor(sx - R)); px <= Math.min(WS - 1, Math.ceil(sx + R)); px++) {
+      const dx = (px + 0.5 - sx) / R, dy = (py + 0.5 - sy) / R, d2 = dx * dx + dy * dy; if (d2 > 1) continue;
+      const nz = Math.sqrt(1 - d2), iz = 1 / (zc - nz * r), i = py * WS + px; if (iz <= zb[i]) continue; zb[i] = iz;
+      const l = -dx * 0.45 - dy * 0.75 + nz * 0.5, n = rough ? (rnd(Math.floor(dx * 5 + 9) * 7 + Math.floor(dy * 5 + 9) * 13) - 0.5) * rough : 0, k = 0.35 + 0.75 * Math.max(0, l) + n, sp = l > 0.9 && !rough ? (l - 0.9) * 900 : 0;
+      buf[i] = (0xff000000 | Math.min(255, col[2] * k + sp) << 16 | Math.min(255, col[1] * k + sp) << 8 | Math.min(255, col[0] * k + sp)) >>> 0;
     }
   }
   // 地面。
   function ground(T, far = -34) { const near = Math.ceil(cam.p[2]); for (let z = far; z < near; z += 2) for (let x = -44; x < 44; x += 4) quad([[x, 0, z], [x + 4, 0, z], [x + 4, 0, z + 2], [x, 0, z + 2]], [0, 1, 0], T, 4, 2, true); }
   function shadow(x, z, hx, hz, T) { const q = [[x - hx, 0.01, z - hz], [x + hx, 0.01, z - hz], [x + hx, 0.01, z + hz], [x - hx, 0.01, z + hz]]; const s = q.map(v => proj(v[0], v[1], v[2])); if (s.some(v => !v)) return; const t = T[0]; tri([s[0][0], s[0][1], s[0][2], 0, 0], [s[1][0], s[1][1], s[1][2], 1, 0], [s[2][0], s[2][1], s[2][2], 1, 1], t); tri([s[0][0], s[0][1], s[0][2], 0, 0], [s[2][0], s[2][1], s[2][2], 1, 1], [s[3][0], s[3][1], s[3][2], 0, 1], t); }
   const horizon = () => { const s = proj(cam.p[0] + cam.f[0] * 1, 0, cam.p[2] - 4000); return s ? s[1] : CY; };
-  window.R3 = { W, H, get F() { return F; }, zoom(f) { F = f; }, init, look, proj, unproj, begin, end, quad, box, tube, ball, ground, shadow, horizon, TEX, ID, cam, rot: qrot, depth: (x, y) => zb[y * W + x], get ctx() { return g; } };
+  window.R3 = { W, H, get F() { return F; }, get S() { return S; }, zoom(f) { F = f; }, init, look, proj, unproj, begin, end, quad, box, tube, ball, ground, shadow, horizon, TEX, ID, cam, rot: qrot, depth: (x, y) => zb[Math.min(HS - 1, (y * S) | 0) * WS + Math.min(WS - 1, (x * S) | 0)], get ctx() { return g; } };
 }

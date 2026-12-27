@@ -1,6 +1,7 @@
 // 雨すべり：曲と効果音。すべてその場で合成する。
 {
   let ac = null, out, music, echo, muted = false, playing = null, step = 0, when = 0;
+  let lv = 5;                                 // 流れ。3 からベース、5 で主旋律と手拍子が入る
   try { muted = localStorage.getItem('ame-suberi.mute') === '1'; } catch (e) {}
   const hz = n => 440 * 2 ** (n / 12);
   const P = s => s.trim().split(/\s+/).map(v => v === '-' ? null : +v);
@@ -48,13 +49,13 @@
     while (when < ac.currentTime + 0.2) {
       const i = step % S.lead.length, bar = i >> 3, b = i & 7, t = when;
       const n = S.lead[i];
-      if (n !== null) { let k = 1; while (k < 6 && S.lead[(i + k) % S.lead.length] === null) k++; for (const q of [-7, 7]) note(music, 'sawtooth', hz(n), t, d * k + 0.1, 0.085, 2600, 0, q); }
+      if (n !== null && lv >= 5) { let k = 1; while (k < 6 && S.lead[(i + k) % S.lead.length] === null) k++; for (const q of [-7, 7]) note(music, 'sawtooth', hz(n), t, d * k + 0.1, 0.085, 2600, 0, q); }
       if (b === 0) for (const c of S.chord[bar]) note(music, 'triangle', hz(c), t, d * 7.8, 0.07, 1800);
       if (S.arp) for (const h of [0, 0.5]) note(music, 'square', hz(S.chord[bar][(b * 2 + h * 2) % 3] + 12 + (b & 2 ? 12 : 0)), t + d * h, d * 0.45, 0.022, 3400);
       if (!S.soft) {
-        note(music, 'triangle', hz(S.bass[bar] + (b & 1 ? 12 : 0)), t, d * 0.9, 0.24, 900);
+        if (lv >= 3) note(music, 'triangle', hz(S.bass[bar] + (b & 1 ? 12 : 0)), t, d * 0.9, 0.24, 900);
         if (b % 4 === 0 || b === 3) note(music, 'sine', 150, t, 0.13, 0.5, 2000, 42);
-        if (b === 2 || b === 6) hiss(music, t, 0.14, 0.24, 'bandpass', 1900);
+        if (lv >= 5 && (b === 2 || b === 6)) for (const q of [0, 0.012, 0.026]) hiss(music, t + q, 0.09, 0.2, 'bandpass', 1500);
         hiss(music, t, 0.035, b & 1 ? 0.05 : 0.09, 'highpass', 7000);
       } else if (b % 4 === 0) note(music, 'triangle', hz(S.bass[bar] + (b ? 7 : 0)), t, d * 3.6, 0.2, 700);
       step++; when += d;
@@ -68,6 +69,13 @@
     land: () => { hiss(out, ac.currentTime, 0.35, 0.5, 'bandpass', 1600, 500); note(out, 'sine', 110, ac.currentTime, 0.15, 0.4, 600, 50); },
     scrape: () => hiss(out, ac.currentTime, 0.12, 0.2, 'bandpass', 3200),
     splash: () => hiss(out, ac.currentTime, 0.1, 0.08, 'highpass', 5000),
+    near: v => [0, 5].forEach((n, i) => note(out, 'square', hz(7 + v * 2 + n), ac.currentTime + i * 0.05, 0.12, 0.07, 5000)),
+    lamp: () => [12, 19].forEach((n, i) => note(out, 'sine', hz(n), ac.currentTime + i * 0.06, 0.4, 0.12, 8000)),
+    open: () => hiss(out, ac.currentTime, 0.22, 0.3, 'bandpass', 700, 2600),
+    dobon: () => { note(out, 'sine', 180, ac.currentTime, 0.3, 0.5, 700, 48); hiss(out, ac.currentTime, 0.5, 0.6, 'lowpass', 1800, 300); },
+    gust: () => hiss(out, ac.currentTime, 1.6, 0.22, 'bandpass', 500, 1500),
+    steam: () => hiss(out, ac.currentTime, 0.4, 0.3, 'highpass', 4200),
+    ring: v => { hiss(out, ac.currentTime, 0.9, 0.7, 'lowpass', 2400, 200); [0, 4, 7, 12].slice(0, 2 + v).forEach((n, i) => note(out, 'triangle', hz(n + 5), ac.currentTime + 0.1 + i * 0.07, 0.5, 0.13, 6000)); },
     clear: () => [0, 5, 7, 12, 17, 19, 24].forEach((n, i) => note(out, 'triangle', hz(n), ac.currentTime + i * 0.1, 0.5, 0.14, 6000)),
     fail: () => [7, 5, 2, 0, -5].forEach((n, i) => note(out, 'triangle', hz(n - 12), ac.currentTime + i * 0.16, 0.4, 0.14, 2000))
   };
@@ -76,10 +84,10 @@
   function rain(on) {
     if (!ac) return;
     if (!rainG) { hiss(out, ac.currentTime, 0.01, 0.0001, 'highpass', 4000); const s = ac.createBufferSource(), f = ac.createBiquadFilter(); rainG = ac.createGain(); s.buffer = nb; s.loop = true; f.type = 'highpass'; f.frequency.value = 3600; rainG.gain.value = 0; s.connect(f).connect(rainG).connect(out); s.start(); }
-    rainG.gain.setTargetAtTime(on ? 0.05 : 0, ac.currentTime, 0.3);
+    rainG.gain.setTargetAtTime(on === true ? 0.05 : on || 0, ac.currentTime, 0.3);
   }
   window.Sound = {
-    init, rain, play(name) { if (playing !== name) { playing = name; step = 0; when = 0; } },
+    init, rain, level(n) { lv = n; }, play(name) { if (playing !== name) { playing = name; step = 0; when = 0; } lv = 5; },
     fx(name, v) { if (ac && ac.state === 'running' && !muted) fx[name](v); },
     get muted() { return muted; },
     toggle() { muted = !muted; if (out) out.gain.value = muted ? 0 : 0.8; try { localStorage.setItem('ame-suberi.mute', muted ? '1' : '0'); } catch (e) {} },

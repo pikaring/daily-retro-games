@@ -13,7 +13,7 @@ html,body{height:100%}
 body{margin:0;background:var(--shell);color:#fff;font:16px/1.5 DotGothic16,"MS Gothic","Osaka-Mono",monospace;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 main{height:100%;display:grid;grid-template-rows:auto 1fr;justify-items:center;--w:min(100vw,(100dvh - 60px)*2/3,672px)}
 #screen{position:relative;width:var(--w);aspect-ratio:2/3;background:#000;overflow:hidden;box-shadow:0 0 0 8px var(--ink)}
-#c{width:100%;height:100%;display:block;image-rendering:pixelated}
+#c{width:100%;height:100%;display:block}
 #pad{width:var(--w);padding:14px 8px 8px;display:flex;justify-content:space-between;align-items:start;gap:6px}
 #pad .sys{display:flex;gap:8px}
 button{font:inherit;cursor:pointer;min-height:44px;border:0;background:var(--key);color:#fff;padding:0 14px;touch-action:none}
@@ -28,8 +28,18 @@ h1 small{display:block;font:400 max(14px,.2em)/1.8 DotGothic16,monospace;color:#
 .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
 .go,.alt{font-size:20px;min-width:160px;min-height:50px}.go{background:var(--deep)}
 dl{margin:0;display:grid;grid-template-columns:auto auto;gap:0 20px}dt{text-align:left}dd{margin:0;text-align:right}
-#result,#fail,#pause{align-content:center}
-#pad{justify-content:center}
+#fail,#pause{align-content:center}
+#result .foot{background:rgba(28,20,32,.8)}
+#pop{position:absolute;inset:36% 0 auto;text-align:center;text-shadow:2px 2px 0 #0c0b18;font-size:clamp(16px,calc(var(--w)*.045),34px);color:#fff;pointer-events:none;opacity:0}
+#pop.on{animation:pop .9s ease-out}
+@keyframes pop{0%{opacity:1;transform:translateY(0)}70%{opacity:1}100%{opacity:0;transform:translateY(-40%)}}
+dl.seq>*{opacity:0;animation:seq .3s forwards;animation-delay:calc(var(--i)*.45s + .5s)}
+@keyframes seq{to{opacity:1}}
+dd.rank{font:600 2em/1.1 'Shippori Mincho',serif;color:#ffe08a}
+@media(prefers-reduced-motion:reduce){dl.seq>*{animation:none;opacity:1}#pop.on{animation:none;opacity:1}}
+#pad{justify-content:flex-end;order:-1;padding:6px 8px 12px}
+main{grid-template-rows:auto auto 1fr}
+#pad button{min-height:36px;font-size:14px;padding:0 10px;background:transparent;border:1px solid var(--key);color:#b8c4d8}
 #hud{display:flex;justify-content:space-between;gap:8px;text-align:left}#ammo.low{color:#ffd24a}
 #card{position:absolute;inset:24% 0 auto;text-align:center;text-shadow:2px 2px 0 #0c0b18;font-size:clamp(14px,calc(var(--w)*.03),22px);line-height:1.4;pointer-events:none;padding:0 6%}
 #hud span{white-space:nowrap}
@@ -38,10 +48,10 @@ dl{margin:0;display:grid;grid-template-columns:auto auto;gap:0 20px}dt{text-alig
 #hud .jam{color:#ff6ab0}
 .keys{font-size:clamp(14px,calc(var(--w)*.024),18px)}
 @media(max-aspect-ratio:9/10){
-  #pad{flex-wrap:wrap;gap:12px 6px}#pad .sys{width:100%;justify-content:center}
-  .keys.pc{display:none}
+  #pad{flex-wrap:wrap;gap:12px 6px}#pad .sys{width:100%;justify-content:flex-end}
+  .pc{display:none}
 }
-@media(min-aspect-ratio:9/10){.keys.sp{display:none}}
+@media(min-aspect-ratio:9/10){.sp{display:none}}
 #tip{position:absolute;inset:auto auto 2.5% 50%;transform:translateX(-50%);padding:.1em .7em;background:rgba(28,20,32,.72);white-space:nowrap;text-align:center;text-shadow:2px 2px 0 #0c0b18;font-size:clamp(12px,calc(var(--w)*.028),20px);pointer-events:none}
 #tip:empty{display:none}
 .note{font-size:.8em;opacity:.85;margin:0}
@@ -61,17 +71,18 @@ dl{margin:0;display:grid;grid-template-columns:auto auto;gap:0 20px}dt{text-alig
     <div id="hud"><span id="info"></span><span id="ammo"></span></div>
     <div id="card" aria-live="polite"></div>
     <div id="tip" aria-hidden="true"></div>
+    <div id="pop" aria-hidden="true"></div>
     <section class="panel" id="title">
       <h1>雨すべり<small>宵闇市　屋上から東埠頭まで</small></h1>
       <div class="foot">
         <p class="keys pc">左右へ動く：← → か マウス</p>
-        <p class="keys sp">画面を押した所へ寄っていきます</p>
-        <p class="keys">水の筋に乗り続けると、速くなります<br>ぶつかるか落ちると、たらいが傷みます</p>
+        <p class="keys sp">指を左右にすべらせて動きます</p>
+        <p class="keys">水の筋に乗り続けると、速くなります<br>跳んでいる間に<span class="pc">スペースキーを</span><span class="sp">画面を</span>押すと、傘がひらきます</p>
         <div class="row"><button class="go" id="start" type="button">はじめる</button></div>
         <p class="keys" id="best"></p>
       </div>
     </section>
-    <section class="panel solid" id="result" hidden><h2>到着しました</h2><dl></dl><button class="go" id="next" type="button">次のコースへ</button></section>
+    <section class="panel" id="result" hidden><div class="foot"><h2>到着しました</h2><dl></dl><button class="go" id="next" type="button">次のコースへ</button></div></section>
     <section class="panel solid" id="fail" hidden><h2 id="why"></h2><p id="left"></p><div class="row"><button class="go" id="retry" type="button">このコースをもう一度</button><button class="alt" id="quit" type="button">タイトルへ</button></div></section>
     <section class="panel" id="end" hidden><div class="foot"><h2>東埠頭に着きました</h2><dl></dl><button class="go" id="home" type="button">タイトルへ</button></div></section>
     <section class="panel solid" id="pause" hidden><h2>一時停止中</h2><button class="go" id="resume" type="button">再開</button></section>

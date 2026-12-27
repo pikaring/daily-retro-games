@@ -1,7 +1,7 @@
 // 大筒くずし：進行、入力、背景、演出。
 {
   const $ = id => document.getElementById(id), cv = $('c'), W = R3.W, H = R3.H, T = R3.TEX, ST = Sim.STAGES;
-  R3.init(cv); const g = R3.ctx; g.imageSmoothingEnabled = false;
+  R3.init(cv); const g = R3.ctx; 
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const rnd = n => { const v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
   const store = (k, v) => { try { localStorage.setItem('ozutsu-kuzushi.' + k, JSON.stringify(v)); } catch (e) {} };
@@ -14,7 +14,34 @@
     { bg: 0, ground: T.moss, sky: [[170, 200, 220], [214, 228, 232], [250, 240, 220]], song: 's0' },                    // 堀の橋：朝霧
     { bg: 0, glow: true, ground: T.cobble, sky: [[70, 60, 130], [200, 120, 150], [255, 200, 160]], song: 's2' },        // 二の丸：明け方
     { bg: 2, glow: true, party: true, ground: T.night, sky: [[14, 10, 50], [50, 30, 90], [120, 60, 110]], song: 's3' }, // 火薬蔵：夜。遠くで火の手
-    { bg: 3, glow: true, ground: T.night, sky: [[10, 10, 44], [24, 26, 82], [52, 50, 120]], song: 's3' }                // 本丸：月夜の天守
+    { bg: 3, glow: true, ground: T.night, sky: [[10, 10, 44], [24, 26, 82], [52, 50, 120]], song: 's3' },               // 本丸：月夜の天守
+    // 赤神城：山の城。秋の山から、雪の本丸へ
+    { bg: 1, ground: T.moss, sky: [[110, 170, 220], [200, 220, 220], [250, 230, 190]], song: 's0' },
+    { bg: 1, ground: T.sand, sky: [[226, 130, 70], [246, 180, 110], [255, 226, 170]], song: 's1' },
+    { bg: 0, ground: T.moss, sky: [[150, 190, 226], [210, 226, 236], [250, 244, 226]], song: 's0' },
+    { bg: 2, glow: true, ground: T.cobble, sky: [[96, 60, 110], [220, 110, 90], [255, 200, 110]], song: 's2' },
+    { bg: 0, ground: T.snow, sky: [[150, 170, 200], [200, 210, 226], [236, 240, 246]], song: 's1' },
+    { bg: 0, ground: T.snow, sky: [[120, 140, 190], [180, 190, 220], [230, 226, 236]], song: 's2' },
+    { bg: 3, glow: true, ground: T.snow, sky: [[20, 24, 70], [50, 56, 120], [110, 110, 170]], song: 's3' },
+    { bg: 3, glow: true, ground: T.snow, sky: [[12, 14, 50], [30, 34, 96], [70, 76, 150]], song: 's3' },
+    // 東埠頭城：海の上の城
+    { bg: 0, ground: T.wave, sky: [[96, 180, 236], [180, 226, 244], [255, 236, 190]], song: 's0' },
+    { bg: 0, ground: T.wave, sky: [[70, 160, 230], [150, 210, 240], [226, 244, 250]], song: 's1' },
+    { bg: 0, ground: T.wave, sky: [[120, 190, 226], [210, 230, 226], [255, 240, 200]], song: 's0' },
+    { bg: 0, ground: T.wave, sky: [[240, 140, 80], [250, 190, 120], [255, 230, 170]], song: 's2' },
+    { bg: 2, glow: true, ground: T.wave, sky: [[90, 56, 120], [226, 100, 90], [255, 196, 100]], song: 's2' },
+    { bg: 0, glow: true, ground: T.wave, sky: [[60, 60, 130], [170, 110, 150], [250, 190, 160]], song: 's1' },
+    { bg: 3, glow: true, ground: T.wave, sky: [[16, 20, 60], [40, 50, 110], [90, 90, 160]], song: 's3' },
+    { bg: 3, glow: true, party: true, ground: T.wave, sky: [[10, 12, 46], [26, 30, 90], [60, 60, 130]], song: 's3' },
+    // 宵闇城：夜の城
+    { bg: 2, glow: true, ground: T.cobble, sky: [[70, 44, 110], [190, 80, 100], [250, 170, 90]], song: 's1' },
+    { bg: 2, glow: true, ground: T.cobble, sky: [[50, 36, 100], [150, 60, 110], [226, 130, 100]], song: 's2' },
+    { bg: 2, glow: true, ground: T.night, sky: [[30, 24, 80], [100, 44, 110], [190, 90, 110]], song: 's2' },
+    { bg: 3, glow: true, ground: T.night, sky: [[20, 18, 64], [60, 36, 100], [130, 60, 110]], song: 's1' },
+    { bg: 3, glow: true, ground: T.night, sky: [[12, 12, 50], [36, 30, 90], [80, 50, 120]], song: 's2' },
+    { bg: 2, glow: true, party: true, ground: T.night, sky: [[16, 10, 50], [56, 30, 90], [130, 60, 110]], song: 's3' },
+    { bg: 3, glow: true, ground: T.night, sky: [[8, 8, 40], [20, 22, 76], [46, 44, 110]], song: 's3' },
+    { bg: 3, glow: true, party: true, ground: T.night, sky: [[6, 6, 34], [16, 16, 64], [40, 36, 100]], song: 's3' }
   ];
   // 面の前の口上。who：'g' は城主、'p' は砲手。
   const BOSS = '城主　鬼瓦玄蕃', ME = '砲手';
@@ -26,9 +53,35 @@
     [['g', '堀の橋を落とされては困る。……いや、落とせるものか。']],
     [['g', '二の丸には盾を出した。弾など、はね返してくれる。']],
     [['g', '火薬蔵には近づくな！　近づくなと言うておる！']],
-    [['g', 'よくぞ本丸まで来た。ここの侍は十人。柱は鉄じゃ。'], ['p', 'では、足もとから崩します。'], ['g', 'ぐぬぬ……盾を出せい！']]
+    [['g', 'よくぞ本丸まで来た。ここの侍は十人。柱は鉄じゃ。'], ['p', 'では、足もとから崩します。'], ['g', 'ぐぬぬ……盾を出せい！']],
+    [['g', '松城は落ちたが、わしは赤神城へ移ったぞ。'], ['g', '山の城は、石垣が高い。屋根には大岩を載せてある。'], ['p', '岩は、押せば転がります。'], ['g', '……余計なことに気づくでない！']],
+    [['g', '岩棚の石は、ただ積んだだけじゃ。板は留めてあるがな。']],
+    [['g', '赤神大橋じゃ。橋の下の鐘には触るなよ。'], ['p', '吊ってある物は、撃てば揺れます。']],
+    [['g', '鐘つき堂の鐘は大きいぞ。綱も長い。']],
+    [['g', '兵糧蔵は四方が土壁じゃ。盾も出した。']],
+    [['g', '二の曲輪は横に長い。端から端まで、弾が足りるかな。']],
+    [['g', '隠し砦をよく見つけたな。芯の柱は鉄じゃ。']],
+    [['g', '赤神の本丸は、石垣が三段。てっぺんの岩は、わしの自慢じゃ。'], ['p', 'では、その岩から落とします。'], ['g', 'やめい！']],
+    [['g', '赤神城も落ちたか……。だが、東埠頭城は海の上じゃ。'], ['g', '荷を吊るやぐらを、いくつも建ててある。'], ['p', '吊り荷は、振れば当たります。'], ['g', 'ぐぬ……。']],
+    [['g', '荷揚げ場には、荷を2つ吊ってある。下の火薬箱には近づくな。']],
+    [['g', '番所は、水瓶の上に板を渡して建てた。うまい工夫じゃろう。'], ['p', '瓶は、当たれば割れます。'], ['g', '……しまった。']],
+    [['g', '水門は鉄の柱じゃ。門の中にも荷を吊った。']],
+    [['g', '灯明台は細くて高い。倒せるものなら倒してみよ。']],
+    [['g', '船蔵は奥が深いぞ。奥の侍まで届くかな。']],
+    [['g', '潮見櫓は3つ並べて、板でつないである。盾は2枚じゃ。']],
+    [['g', '東埠頭の本丸も、水瓶の上に建てた。'], ['p', 'また瓶ですか。'], ['g', '石も混ぜてある！　今度は崩れぬ！']],
+    [['g', '城を3つも落とされるとは……。残るは宵闇城だけじゃ。'], ['g', 'ここには、岩も鐘も盾も、すべて置いた。'], ['p', '全部、使わせてもらいます。'], ['g', '使うな！']],
+    [['g', '太鼓櫓の太鼓は、鐘で代用した。細かいことは気にするな。']],
+    [['g', '枡形門じゃ。門を抜けても、横から櫓がにらんでおる。']],
+    [['g', '狭間の塀は2階建て。土壁の裏に侍がおるぞ。']],
+    [['g', '月見櫓も、水瓶に載せた。……いや、言うでない。']],
+    [['g', '武者走りは橋が2本。上も下も侍じゃ。']],
+    [['g', '小天守まで来たか。ここを抜かれると、もう後がない。']],
+    [['g', 'ここが宵闇城の大天守。四重の天守に、侍は十二人。盾は3枚じゃ。'], ['p', '長い城攻めでした。'], ['g', 'まだ終わっておらぬ！　かかれい！']]
   ];
-  const LAST = '見事……。松城は、そなたのものじゃ。';
+  const LASTS = ['見事……。松城は、そなたのものじゃ。', '赤神城まで落とすとは……。山を下りるぞ。', '海の城も落ちたか……。舟を出せい。', '参った。四つの城は、すべてそなたのものじゃ。'];
+  // 城ごとの、全体の評価 S の点。A は S の 0.75倍、B は 0.5倍。
+  const RANK = [100000, 90000, 110000, 135000], CN = Sim.CASTLES;
 
   // ---- 背景（空と遠景）。動かない部分は先に描いておく ----
   const HZ = 107;
@@ -120,10 +173,11 @@
   const FACE = { g: face('g'), p: face('p') };
 
   // ---- 状態 ----
-  let s = Sim.create(0), mode = 'title', stage = 0, total = 0, retries = 0, shots = 0, clock = 0, bot = null, best = load('best'), intro = 0, endT = 0;
+  let s = Sim.create(0), mode = 'title', stage = 0, total = 0, retries = 0, shots = 0, clock = 0, bot = null, intro = 0, endT = 0;
+  const bests = load('bests') || [load('best')];
   const aim = { x: 0, y: 3 }; let firing = false, tapFire = 0, recoil = 0, shake = 0, flash = 0, parts = [], booms = [], trail = [], cardT = 0, lastFx = {}, freeze = 0, white = 0, pops = [], combo = null, hover = '';
   const HEAD = { side: T.kabuto, front: T.kao };
-  const recs = load('rec') || [], NAME = { w: '木・ピンで留めてある', s: '石垣・重い', i: '鉄・とても重い', k: '水瓶・当たると割れる', m: '土壁・当たると崩れる', r: '瓦屋根・重い', b: '火薬箱・爆発する', D: 'だるま・2,000点' }, touch = matchMedia('(pointer: coarse)').matches;
+  const recs = load('rec') || [], NAME = { w: '木・ピンで留めてある', s: '石垣・重い', i: '鉄・とても重い', k: '水瓶・当たると割れる', m: '土壁・当たると崩れる', r: '瓦屋根・重い', R: '大岩・押すと転がる', H: '吊り鐘・撃つと揺れる', b: '火薬箱・爆発する', D: 'だるま・2,000点' }, touch = matchMedia('(pointer: coarse)').matches;
   const keys = {};
   function show(id) { for (const k of ['title', 'result', 'fail', 'end', 'pause', 'talk']) $(k).hidden = k !== id; }
   let talkQ = [], talkN = 0, seen = -1;
@@ -135,19 +189,22 @@
   function begin(n, keep) {
     stage = n; s = Sim.create(n); mode = 'play'; parts = []; booms = []; trail = []; pops = []; combo = null; freeze = 0; intro = calm ? 0 : 1; aim.x = 0; aim.y = Sim.TY + 1.4; firing = false; endT = 0;
     if (!keep) { total = 0; retries = 0; shots = 0; }
-    show(''); Sound.init(); Sound.play(LOOK[n].song); card(ST[n].name, `${Sim.CASTLE} ${n + 1}/${ST.length}　目標 ${ST[n].par}発` + (recs[n] ? `　最少 ${recs[n].shots}発` : '')); document.activeElement?.blur();
+    show(''); Sound.init(); Sound.play(LOOK[n].song); card(ST[n].name, `${CN[n >> 3]} ${n % 8 + 1}/8　目標 ${ST[n].par}発` + (recs[n] ? `　最少 ${recs[n].shots}発` : '')); document.activeElement?.blur();
   }
-  function title() { mode = 'title'; seen = -1; stage = 0; s = Sim.create(0); parts = []; booms = []; show('title'); $('best').textContent = best ? `最高記録　${best.score}点　評価 ${best.rank}` : ''; Sound.play('title'); }
+  function title() {
+    mode = 'title'; seen = -1; stage = 0; s = Sim.create(0); parts = []; booms = []; show('title'); Sound.play('title');
+    $('castles').innerHTML = CN.map((n, c) => `<button class="${c ? 'alt' : 'go'}" ${c ? '' : 'id="start" '}type="button" data-c="${c}">${n}<small>${bests[c] ? `${bests[c].score}点　評価 ${bests[c].rank}` : c ? '　' : 'はじめはここから'}</small></button>`).join('');
+  }
   const retry = () => { retries++; begin(stage, true); };
-  const rankOf = v => v >= 100000 ? "S" : v >= 75000 ? "A" : v >= 50000 ? "B" : "C";
+  const rankOf = (v, c) => v >= RANK[c] ? 'S' : v >= RANK[c] * 0.75 ? 'A' : v >= RANK[c] * 0.5 ? 'B' : 'C';
   function fx(name, v, gap = 60) { const now = performance.now(); if (now - (lastFx[name] || 0) < gap) return; lastFx[name] = now; Sound.fx(name, v); }
   function puff(x, y, z, n, col, sp, life = 26, grav = 6) { for (let k = 0; k < n; k++) parts.push({ x, y, z, vx: (Math.random() - 0.5) * sp, vy: Math.random() * sp * 0.8, vz: (Math.random() - 0.3) * sp, l: life * (0.6 + Math.random() * 0.6), m: life, c: col[k % col.length], grav }); }
-  const CHIP = { i: ['#ffffff', '#ffe890', '#8a94b8'], k: ['#c8ecff', '#4a8ad0', '#96583a'], w: ['#f0c080', '#c08a4a', '#8a5a30'], s: ['#e0e4f0', '#a0a8c0', '#70788c'], b: ['#ff6a50', '#ffd060', '#402020'], m: ['#f0e0b8', '#d8c090', '#a08050'], r: ['#9098b8', '#5a6280', '#282c3c'], D: ['#ff5a50', '#ffd060', '#fff0e0'] };
+  const CHIP = { i: ['#ffffff', '#ffe890', '#8a94b8'], k: ['#c8ecff', '#4a8ad0', '#96583a'], w: ['#f0c080', '#c08a4a', '#8a5a30'], s: ['#e0e4f0', '#a0a8c0', '#70788c'], b: ['#ff6a50', '#ffd060', '#402020'], m: ['#f0e0b8', '#d8c090', '#a08050'], R: ['#e0e4f0', '#a0a8c0', '#70788c'], H: ['#ffffff', '#ffe890', '#8a94b8'], r: ['#9098b8', '#5a6280', '#282c3c'], D: ['#ff5a50', '#ffd060', '#fff0e0'] };
   function events() {
     for (const e of s.ev) {
       const k = e[0];
       if (k === 'fire') { fx('fire', 0, 0); recoil = 1; shake = Math.max(shake, 4); flash = 3; puff(Sim.MUZ[0], Sim.MUZ[1], Sim.MUZ[2] - 0.2, 7, ['#ffffff', '#d8d8e0', '#a8a8b8'], 2.4, 30, -1); shots++; }
-      else if (k === 'hit') { fx(e[1] === 'i' ? 'clang' : e[1] === 's' || e[1] === 'k' ? 'stone' : 'wood', e[2], e[1] === 'i' ? 120 : 50); if (e[6] || e[2] > 0.5) puff(e[3], e[4], e[5] + 0.2, Math.ceil(e[2] * 6), CHIP[e[1]], 3 + e[2] * 3); if (e[6]) shake = Math.max(shake, 2 + e[2] * 3); }
+      else if (k === 'hit') { fx(e[1] === 'i' || e[1] === 'H' ? 'clang' : e[1] === 's' || e[1] === 'R' || e[1] === 'k' ? 'stone' : 'wood', e[2], e[1] === 'i' ? 120 : 50); if (e[6] || e[2] > 0.5) puff(e[3], e[4], e[5] + 0.2, Math.ceil(e[2] * 6), CHIP[e[1]], 3 + e[2] * 3); if (e[6]) shake = Math.max(shake, 2 + e[2] * 3); }
       else if (k === 'off') { fx('off', 0, 70); }
       else if (k === 'snap') { fx('wood', 0.25, 45); puff(e[2], e[3], e[4], 3, CHIP[e[1]] || CHIP.w, 2.2, 16); }
       else if (k === 'crumble') { fx(e[1] === 'w' ? 'wood' : 'stone', 0.5, 50); puff(e[2], 0.15, e[4], 12, CHIP[e[1]], 3.2, 24); puff(e[2], 0.1, e[4], 6, ['#e8e0d0', '#b8b0a0'], 1.6, 34, 1); }
@@ -163,7 +220,7 @@
   function input() {
     const sp = 2.6 * Sim.DT * (keys.shift ? 0.4 : 1);
     if (keys.arrowleft || keys.a) aim.x -= sp; if (keys.arrowright || keys.d) aim.x += sp; if (keys.arrowup || keys.w) aim.y += sp; if (keys.arrowdown || keys.s) aim.y -= sp;
-    aim.x = Math.max(-3.7, Math.min(3.7, aim.x)); aim.y = Math.max(0.3, Math.min(5.9, aim.y));
+    aim.x = Math.max(-3.7, Math.min(3.7, aim.x)); aim.y = Math.max(0.3, Math.min(6.8, aim.y));
     const fire = firing || keys[' '] || keys.z || keys.enter || tapFire > 0; if (tapFire > 0) tapFire = s.cd <= 0 ? 0 : tapFire - 1;      // 短く押した分は、次に撃てるまで覚えておく
     if (fire && s.ballsLeft === 0 && s.phase === 'play') fx('empty', 0, 400);
     return { x: aim.x, y: aim.y, fire };
@@ -176,11 +233,12 @@
       recs[stage] = { shots: old ? Math.min(old.shots, s.shots) : s.shots, score: old ? Math.max(old.score, s.score) : s.score }; store('rec', recs);
       const rows = `<dt>${ST[stage].name}の評価</dt><dd>${rk}</dd><dt>撃った弾（目標 ${par}発）</dt><dd>${s.shots}発</dd><dt>落とした点</dt><dd>${s.score - s.bonus}点</dd><dt>残った弾　${s.ballsLeft}発</dt><dd>${s.ballsLeft * 300}点</dd>${s.perfect ? '<dt>全崩し</dt><dd>1500点</dd>' : ''}<dt>この面の記録</dt><dd>最少 ${recs[stage].shots}発　最高 ${recs[stage].score}点</dd>`;
       total += s.score;
-      if (stage === ST.length - 1) {
-        const clean = retries === 0; if (clean) total += 1000;
-        const rank = rankOf(total); mode = 'end'; Sound.play('end');
-        if (!best || total > best.score) { best = { score: total, rank }; store('best', best); }
-        $('end').querySelector('dl').innerHTML = `<dt>${ST[stage].name}の評価</dt><dd>${rk}（${s.shots}発）</dd><dt>やり直し</dt><dd>${clean ? 'なし　+1000点' : `${retries}回`}</dd><dt>合計</dt><dd>${total}点</dd><dt>全体の評価</dt><dd>${rank}</dd>`; $('lastline').textContent = `${BOSS}「${LAST}」`; show('end');
+      if (stage % 8 === 7) {
+        const clean = retries === 0, c = stage >> 3; if (clean) total += 1000;
+        const rank = rankOf(total, c); mode = 'end'; Sound.play('end');
+        if (!bests[c] || total > bests[c].score) { bests[c] = { score: total, rank }; store('bests', bests); }
+        $('endh').textContent = `${CN[c]}を落としました`; $('home').textContent = c < CN.length - 1 ? `次の城　${CN[c + 1]}へ` : 'タイトルへ';
+        $('end').querySelector('dl').innerHTML = `<dt>${ST[stage].name}の評価</dt><dd>${rk}（${s.shots}発）</dd><dt>やり直し</dt><dd>${clean ? 'なし　+1000点' : `${retries}回`}</dd><dt>合計</dt><dd>${total}点</dd><dt>全体の評価</dt><dd>${rank}</dd>`; $('lastline').textContent = `${BOSS}「${LASTS[c]}」`; show('end');
       } else { mode = 'result'; $('result').querySelector('dl').innerHTML = rows + `<dt>ここまでの合計</dt><dd>${total}点</dd>`; if (!$('result').querySelector('.note')) $('result').querySelector('dl').insertAdjacentHTML('afterend', NOTE); show('result'); }
     } else { mode = 'fail'; $('left').textContent = `侍が${Sim.left(s)}人残っています`; show('fail'); }
   }
@@ -228,6 +286,13 @@
     for (const t of S.tables) { R3.box([t.x, 0.08, t.z], R3.ID, [0.55, 0.08, 0.42], T.rock); R3.box([t.x, (t.y - 0.24) / 2 + 0.08, t.z], R3.ID, [0.2, (t.y - 0.24) / 2 - 0.08, 0.2], T.dark); R3.box([t.x, t.y - 0.12, t.z], R3.ID, [t.hx, 0.12, t.hz], T.lacquer, true); }
     for (const e of s.blocks) if (!e.gone) {
       const p = e.b.position, q = e.b.quaternion, P = [p.x, p.y, p.z];
+      if (e.t === 'R') { R3.ball(p.x, p.y, p.z, e.q.ball, [150, 156, 176], 0.14); continue; }      // 大岩
+      if (e.t === 'H') {                                                                  // 吊り鐘と綱
+        const u = R3.rot(q, [0, 1, 0]), w = e.parts[0].h[0], at = k => [p.x + u[0] * k, p.y + u[1] * k, p.z + u[2] * k];
+        R3.tube(at(-w), at(w * 0.5), w * 1.05, w * 0.8, T.gold); R3.tube(at(w * 0.5), at(w), w * 0.8, w * 0.3, T.gold, T.iron);
+        const j = s.joints.find(j => j.a === e && !j.cut); if (j) { const o = j.b ? j.b.b : null, P = o ? o.pointToWorldFrame(j.c.pivotB) : { x: j.P[0], y: j.P[1], z: j.P[2] }; R3.tube(at(w), [P.x, P.y, P.z], 0.025, 0.025, T.dark, null, 5); }
+        continue;
+      }
       if (e.t === 'k') {                                                                  // 水瓶
         const u = R3.rot(q, [0, 1, 0]), at = k => [p.x + u[0] * k, p.y + u[1] * k, p.z + u[2] * k];
         R3.tube(at(-0.25), at(0.02), 0.17, 0.27, T.pot); R3.tube(at(0.02), at(0.25), 0.27, 0.2, T.pot, T.water); continue;
@@ -276,7 +341,7 @@
       g.font = '10px DotGothic16, monospace'; g.textAlign = 'center'; g.fillStyle = '#1c1420'; for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [1, 1]]) g.fillText(txt, x + dx, y + dy);
       g.fillStyle = q.n >= 4 ? '#ff9a60' : q.n >= 2 ? '#ffe04a' : '#ffffff'; g.fillText(txt, x, y);
     }
-    if (combo) { const txt = `${combo.n}個崩し！`, y = Math.round(H * 0.6) - Math.min(6, (60 - combo.l)); g.font = '14px DotGothic16, monospace'; g.textAlign = 'center'; g.fillStyle = '#1c1420'; for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [1, 1], [2, 2]]) g.fillText(txt, 128 + dx, y + dy); g.fillStyle = combo.n >= 4 ? '#ff9a60' : '#ffe04a'; g.fillText(txt, 128, y); }
+    if (combo) { const txt = `${combo.n}個崩し！`, y = Math.round(H * 0.6) - Math.min(6, (60 - combo.l)); g.font = '14px DotGothic16, monospace'; g.textAlign = 'center'; g.fillStyle = '#1c1420'; for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [1, 1], [2, 2]]) g.fillText(txt, W / 2 + dx, y + dy); g.fillStyle = combo.n >= 4 ? '#ff9a60' : '#ffe04a'; g.fillText(txt, W / 2, y); }
     hover = '';
     if (mode === 'play' && intro < 0.25 && s.phase === 'play') {                           // 照準
       const q = R3.proj(aim.x, aim.y, 0.3), x = Math.round(q[0]), y = Math.round(q[1]), stop = Sim.blocked(s, aim.x, aim.y), c = !s.ballsLeft ? '#8a8a98' : stop ? '#ff5040' : '#ffffff', p = Math.floor(clock * 6) & 1;
@@ -290,7 +355,7 @@
       g.fillStyle = '#ff5040'; g.fillRect(x, y, 1, 1);
       let bestZ = 0;                                                                        // 照準の先にあるブロックの素材
       for (const e of s.blocks) if (!e.gone && !e.off) for (const a of e.parts) { const w = R3.rot(e.b.quaternion, a.o), v = R3.proj(e.b.position.x + w[0], e.b.position.y + w[1], e.b.position.z + w[2] + a.h[2]); if (v && v[2] > bestZ && Math.abs(v[0] - q[0]) < a.h[0] * R3.F * v[2] && Math.abs(v[1] - q[1]) < a.h[1] * R3.F * v[2]) { bestZ = v[2]; hover = NAME[e.t]; } }
-      if (!s.ballsLeft) hover = touch ? '弾切れ　タップでやり直し' : '弾切れ　クリックかスペースでやり直し';
+      if (!s.ballsLeft && s.phase !== 'clear') hover = touch ? '弾切れ　タップでやり直し' : '弾切れ　クリックかスペースでやり直し';
       else if (stop) hover = '盾に当たります';
     }
     if ($('tip').textContent !== hover) $('tip').textContent = hover;
@@ -316,8 +381,8 @@
   addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
   function pause(on) { if (on && mode === 'play') { mode = 'pause'; show('pause'); Sound.hush(true); } else if (!on && mode === 'pause') { mode = 'play'; show(''); Sound.hush(false); } }
   function mute() { Sound.toggle(); $('mute').textContent = Sound.muted ? '音 オフ' : '音 オン'; }
-  $('start').onclick = () => enter(0); $('next').onclick = () => enter(stage + 1, true); $('talk').onclick = nextLine; $('retry').onclick = retry;
-  $('quit').onclick = $('home').onclick = title; $('resume').onclick = () => pause(false); $('stop').onclick = () => pause(mode === 'play'); $('mute').onclick = mute;
+  $('castles').onclick = e => { const b = e.target.closest('button'); if (b) enter(+b.dataset.c * 8); }; $('next').onclick = () => enter(stage + 1, true); $('talk').onclick = nextLine; $('retry').onclick = retry;
+  $('quit').onclick = title; $('home').onclick = () => { const c = stage >> 3; if (c < CN.length - 1) enter((c + 1) * 8); else title(); }; $('resume').onclick = () => pause(false); $('stop').onclick = () => pause(mode === 'play'); $('mute').onclick = mute;
   addEventListener('blur', () => { for (const k in keys) keys[k] = false; firing = false; pause(true); });
   $('mute').textContent = Sound.muted ? '音 オフ' : '音 オン';
 
